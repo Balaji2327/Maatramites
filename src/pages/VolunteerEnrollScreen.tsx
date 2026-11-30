@@ -258,6 +258,8 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
   const [isAvailabilityModalOpen, setIsAvailabilityModalOpen] = useState(false);
   const [isSavingAvailability, setIsSavingAvailability] = useState(false);
   const [isOfflineEventVolunteer, setIsOfflineEventVolunteer] = useState(false);
+  const [districtRequests, setDistrictRequests] = useState<any[]>([]);
+  const [respondingRequestId, setRespondingRequestId] = useState<string | number | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [assignedApplications, setAssignedApplications] = useState<any[]>([]);
@@ -295,6 +297,10 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
   const [physicalStudentDescription, setPhysicalStudentDescription] = useState("");
   const [physicalFinalSuggestion, setPhysicalFinalSuggestion] = useState("");
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
+  const [panelSuggestionInput, setPanelSuggestionInput] = useState("");
+  const [isSavingPanelSuggestion, setIsSavingPanelSuggestion] = useState(false);
+  const [panelSaveMsg, setPanelSaveMsg] = useState("");
+  const [isDictatingPanel, setIsDictatingPanel] = useState(false);
 
   // Profile-derived defaults
   const [formData, setFormData] = useState({
@@ -317,6 +323,30 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
     availableDays: "Weekends (Sat-Sun)",
     availableTimeSlot: "Flexible",
   });
+
+  const handleSavePanelistSuggestion = async (appId: string) => {
+    const cleanText = panelSuggestionInput.trim();
+    if (!cleanText || isSavingPanelSuggestion) return;
+    setIsSavingPanelSuggestion(true);
+    setPanelSaveMsg("");
+    try {
+      const res = await studentApi.submitPanelistSuggestion(appId, cleanText);
+      if (res.success) {
+        const patch = res.data || {};
+        setSelectedAssignedApplication((prev: any) => (prev ? { ...prev, ...patch } : prev));
+        setAssignedApplications((prev) =>
+          prev.map((a) => (a.id === appId || a.application_number === appId ? { ...a, ...patch } : a))
+        );
+        setPanelSaveMsg("Panelist suggestion submitted to Admin!");
+      } else {
+        setPanelSaveMsg(res.message || "Failed to save panelist suggestion.");
+      }
+    } catch (err: any) {
+      setPanelSaveMsg(err?.message || "Failed to save panelist suggestion.");
+    } finally {
+      setIsSavingPanelSuggestion(false);
+    }
+  };
 
   const loadAssignedApplications = async (userEmail: string, userName: string) => {
     setIsLoadingAssignments(true);
@@ -359,13 +389,21 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           (cleanEmail && (assignedPhysicalEmail === cleanEmail || assignedPhysical === cleanEmail || assignedPhysical.includes(cleanEmail))) ||
           (cleanName && (assignedPhysical === cleanName || assignedPhysical.includes(cleanName)));
 
-        if (matchesPhysical) {
+        const matchesPanelist =
+          Boolean(cleanEmail) &&
+          [app.panel_alumni_1_email, app.panel_alumni_2_email].some(
+            (e) => String(e || "").trim().toLowerCase() === cleanEmail
+          );
+
+        if (matchesPanelist) {
+          app._matchedRole = "panelist";
+        } else if (matchesPhysical) {
           app._matchedRole = "physical";
         } else if (matchesTele) {
           app._matchedRole = "tele";
         }
 
-        return matchesTele || matchesPhysical;
+        return matchesTele || matchesPhysical || matchesPanelist;
       });
       setAssignedApplications(matching);
       if (cleanEmail && typeof window !== "undefined") {
@@ -523,6 +561,15 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
       })
       .catch(() => {});
 
+    studentApi
+      .getVolunteerRequests(cleanEmail)
+      .then((reqRes) => {
+        if (reqRes?.success && Array.isArray(reqRes.data)) {
+          setDistrictRequests(reqRes.data);
+        }
+      })
+      .catch(() => {});
+
     loadAssignedApplications(cleanEmail, storedName);
   }, [role, isAlumni]);
 
@@ -614,6 +661,56 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
       setTimeout(() => setToastMessage(""), 5000);
     } finally {
       setIsSavingAvailability(false);
+    }
+  };
+
+  const handleRespondToDistrictRequest = async (reqItem: any, action: "accept" | "decline") => {
+    const cleanEmail = (volunteerData?.email || formData.email || "").trim().toLowerCase();
+    if (!cleanEmail) return;
+    setRespondingRequestId(reqItem.id);
+    try {
+      const res = await studentApi.respondToVolunteerRequest(reqItem.id, {
+        email: cleanEmail,
+        name: volunteerData?.name || formData.name,
+        role: isAlumni ? "alumni" : "student",
+        action,
+      });
+      if (action === "accept") {
+        setIsRegisteredVolunteer(true);
+        setIsOfflineEventVolunteer(true);
+        const updatedVol = res?.data?.volunteer || {
+          ...(volunteerData || {}),
+          email: cleanEmail,
+          name: volunteerData?.name || formData.name,
+          role: isAlumni ? "alumni" : "student",
+          available_for_physical: true,
+          base_district: reqItem.district,
+          covered_locations: reqItem.applicantVillage || reqItem.district,
+        };
+        setVolunteerData(updatedVol);
+        localStorage.setItem(`maatram_volunteer_${cleanEmail}`, JSON.stringify(updatedVol));
+        setFormData((prev) => ({
+          ...prev,
+          availableForPhysical: true,
+          baseDistrict: reqItem.district || prev.baseDistrict,
+          coveredLocations: reqItem.applicantVillage || reqItem.district || prev.coveredLocations,
+        }));
+        setDistrictRequests((prev) =>
+          prev.map((r) => (r.id === reqItem.id ? { ...r, status: "accepted" } : r))
+        );
+        setToastMessage(
+          res?.message || `Accepted! You are now available for Physical Verification in ${reqItem.district}.`
+        );
+      } else {
+        setDistrictRequests((prev) => prev.filter((r) => r.id !== reqItem.id));
+        setToastMessage("Volunteer request declined.");
+      }
+      setTimeout(() => setToastMessage(""), 5000);
+    } catch {
+      setToastMessage("Could not respond to volunteer request. Please retry.");
+      setTimeout(() => setToastMessage(""), 5000);
+    } finally {
+      setRespondingRequestId(null);
     }
   };
 
@@ -999,6 +1096,54 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
             </div>
           )}
 
+          {/* Admin Physical Volunteer Requests for this Member's District */}
+          {!isLoadingVolunteerState && !selectedAssignedApplication && districtRequests.filter((r) => r.status === "pending").length > 0 && (
+            <div className="space-y-3">
+              {districtRequests
+                .filter((r) => r.status === "pending")
+                .map((reqItem) => (
+                  <div
+                    key={reqItem.id}
+                    className="p-4 sm:p-5 rounded-xl bg-brand/15 border-2 border-brand flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand text-black">
+                          Physical Verification Request
+                        </span>
+                        <span className="text-xs font-heading font-bold text-black">
+                          District: {reqItem.district}
+                          {reqItem.applicantVillage ? ` (${reqItem.applicantVillage})` : ""}
+                        </span>
+                      </div>
+                      <p className="text-xs text-black/80 font-medium">
+                        {reqItem.message ||
+                          `Admin is requesting a physical verification volunteer in ${reqItem.district}.`}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={respondingRequestId === reqItem.id}
+                        onClick={() => handleRespondToDistrictRequest(reqItem, "decline")}
+                        className="px-3.5 py-2 rounded-md border border-black/20 bg-white hover:bg-black/5 text-xs font-heading font-bold text-black transition cursor-pointer disabled:opacity-50"
+                      >
+                        Decline
+                      </button>
+                      <button
+                        type="button"
+                        disabled={respondingRequestId === reqItem.id}
+                        onClick={() => handleRespondToDistrictRequest(reqItem, "accept")}
+                        className="px-4 py-2 rounded-md bg-brand hover:brightness-95 border border-brand text-xs font-heading font-bold text-black transition cursor-pointer disabled:opacity-50"
+                      >
+                        {respondingRequestId === reqItem.id ? "Saving..." : "Accept & Volunteer"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
           {/* ========================================================================= */}
           {/* CASE A: FULL PAGE APPLICATION DOCUMENT VIEW (MATCHING ADMIN SIDE UI EXACTLY) */}
           {/* ========================================================================= */}
@@ -1062,6 +1207,127 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
 
                 {/* Volunteer Verification Phase Banners */}
                 {(() => {
+                  if (selectedAssignedApplication._matchedRole === "panelist") {
+                    const userLower = String(formData.email || "").trim().toLowerCase();
+                    const isAlumni1 = String(selectedAssignedApplication.panel_alumni_1_email || "").trim().toLowerCase() === userLower;
+                    const savedMine = isAlumni1
+                      ? selectedAssignedApplication.panel_alumni_1_suggestion
+                      : selectedAssignedApplication.panel_alumni_2_suggestion;
+
+                    return (
+                      <div className="space-y-4">
+                        {/* Prior Phase 1 & Phase 2 Reports */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="p-4 rounded-lg border bg-brand/10 border-brand/60 space-y-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-black/65 block">
+                              Phase 1: Televerification ({selectedAssignedApplication.tele_volunteer_name || selectedAssignedApplication.volunteer_name || "Volunteer"})
+                            </span>
+                            <p className="text-xs font-bold text-black italic bg-white p-3 rounded border border-brand/50">
+                              &quot;{selectedAssignedApplication.tele_volunteer_suggestion || selectedAssignedApplication.volunteer_suggestion || "Televerification cleared."}&quot;
+                            </p>
+                          </div>
+
+                          <div className="p-4 rounded-lg border bg-brand/10 border-brand/60 space-y-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-black/65 block">
+                              Phase 2: Physical Verification ({selectedAssignedApplication.physical_volunteer_name || "Volunteer"})
+                            </span>
+                            <p className="text-xs font-bold text-black italic bg-white p-3 rounded border border-brand/50">
+                              &quot;{selectedAssignedApplication.physical_volunteer_suggestion || "Physical verification cleared."}&quot;
+                            </p>
+                            {selectedAssignedApplication.physical_student_description && (
+                              <p className="text-xs text-black">{selectedAssignedApplication.physical_student_description}</p>
+                            )}
+                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 pt-1">
+                              {PHYSICAL_PHOTO_SLOTS.map(({ key, title }) => {
+                                const url = getPhysicalPhotoUrl(
+                                  selectedAssignedApplication.physical_verification_photos?.[key] || selectedAssignedApplication[key]
+                                );
+                                return url ? (
+                                  <a key={key} href={url} target="_blank" rel="noreferrer" className="block">
+                                    <img src={url} alt={title} className="w-full aspect-square rounded object-cover border border-black/15" />
+                                    <span className="text-[10px] text-black/75 block truncate">{title}</span>
+                                  </a>
+                                ) : null;
+                              })}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Phase 3 Video Interview Panel Card */}
+                        <div className="p-5 rounded-lg border-2 bg-white border-brand/60 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <h4 className="font-heading font-bold text-sm text-black uppercase tracking-wider">
+                                Phase 3: Video Call Interview Panel
+                              </h4>
+                              <p className="text-xs text-black/75 mt-0.5">
+                                You are assigned as an Alumni Panelist alongside {selectedAssignedApplication.panel_subadmin_name || "Sub-Admin"}.
+                              </p>
+                            </div>
+                            {(selectedAssignedApplication.video_interview_link || selectedAssignedApplication.google_meet_link) && (
+                              <a
+                                href={selectedAssignedApplication.video_interview_link || selectedAssignedApplication.google_meet_link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white rounded-lg text-xs font-heading font-bold uppercase tracking-wider shrink-0"
+                              >
+                                Join Google Meet
+                              </a>
+                            )}
+                          </div>
+
+                          {(selectedAssignedApplication.video_interview_link || selectedAssignedApplication.google_meet_link) && (
+                            <div className="p-3 bg-black/5 rounded-md border border-black/15 text-xs font-mono truncate">
+                              {selectedAssignedApplication.video_interview_link || selectedAssignedApplication.google_meet_link}
+                            </div>
+                          )}
+
+                          {savedMine && (
+                            <div className="p-3 rounded-md bg-green-50 border border-green-300 text-xs text-green-900">
+                              <strong>Your Submitted Suggestion:</strong> {savedMine}
+                            </div>
+                          )}
+
+                          <div className="space-y-2 border-t border-black/15 pt-3">
+                            <label className="block text-xs font-bold uppercase tracking-wider text-black">
+                              Your Panelist Suggestion (with Mic &amp; Transcript)
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={panelSuggestionInput || savedMine || ""}
+                              onChange={(e) => {
+                                setPanelSuggestionInput(e.target.value);
+                                setPanelSaveMsg("");
+                              }}
+                              placeholder="Record via mic or type your Phase 3 interview evaluation and recommendation..."
+                              className="w-full rounded-md border border-black/20 p-2.5 text-sm text-black"
+                            />
+                            <SuggestionRecorder
+                              applicationId={selectedAssignedApplication.id || selectedAssignedApplication.application_number}
+                              phase="video"
+                              onBusy={setIsDictatingPanel}
+                              onText={(text) => {
+                                setPanelSuggestionInput((prev) => [prev || savedMine || "", text].filter(Boolean).join("\n"));
+                                setPanelSaveMsg("");
+                              }}
+                            />
+                            <div className="flex items-center gap-3 pt-1">
+                              <button
+                                type="button"
+                                disabled={isSavingPanelSuggestion || isDictatingPanel || !(panelSuggestionInput || savedMine || "").trim()}
+                                onClick={() => handleSavePanelistSuggestion(selectedAssignedApplication.id || selectedAssignedApplication.application_number)}
+                                className="px-4 py-2 bg-black text-white text-xs font-bold uppercase tracking-wider rounded-md disabled:opacity-50 cursor-pointer"
+                              >
+                                {isSavingPanelSuggestion ? "Submitting..." : "Submit Panelist Suggestion"}
+                              </button>
+                              {panelSaveMsg && <span className="text-xs font-semibold text-black">{panelSaveMsg}</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   const isPhysicalVerification =
                     selectedAssignedApplication._matchedRole === "physical" ||
                     selectedAssignedApplication.status === "physical_verification_in_progress" ||
@@ -1747,7 +2013,11 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
                                 ? new Date(app.created_at).toLocaleDateString("en-GB")
                                 : "17/11/2026"}
                             </div>
-                            {app.status === "physical_verification_in_progress" || app.status === "telephonic_done" || app._matchedRole === "physical" ? (
+                            {app._matchedRole === "panelist" ? (
+                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-black text-white text-[10px] font-bold rounded-md">
+                                <span>Phase 3: Panelist</span>
+                              </span>
+                            ) : app.status === "physical_verification_in_progress" || app.status === "telephonic_done" || app._matchedRole === "physical" ? (
                               <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-brand/15 border border-brand/60 text-black text-[10px] font-bold rounded-md">
                                 <HomeModernIcon className="w-3 h-3 text-black" />
                                 <span>Phase 2: Physical</span>

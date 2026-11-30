@@ -113,6 +113,7 @@ export default function AlumniEventsScreen() {
           imageUrl: item.image_url || "",
           status: item.status || "upcoming",
           mode: item.mode || "offline",
+          volunteerAudience: item.volunteer_audience || item.volunteerAudience || "all",
           studentVolunteersNeeded: item.student_volunteers_needed ?? item.studentVolunteersNeeded ?? 0,
           alumniVolunteersNeeded: item.alumni_volunteers_needed ?? item.alumniVolunteersNeeded ?? 0,
           taskToComplete: item.task_to_complete || item.taskToComplete || "",
@@ -310,6 +311,7 @@ export default function AlumniEventsScreen() {
   // Filtered List based on Search + Category
   const filteredEvents = useMemo(() => {
     return eventsList.filter((event) => {
+      if (event.volunteerAudience === "student") return false;
       const matchesSearch =
         event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         event.description.toLowerCase().includes(searchTerm.toLowerCase()) ||

@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api";
 
 interface Props {
   applicationId: string;
-  phase: "tele" | "physical";
+  phase: "tele" | "physical" | "video";
   onText: (text: string) => void;
   onBusy: (busy: boolean) => void;
 }

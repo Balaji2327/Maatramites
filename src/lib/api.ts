@@ -188,6 +188,11 @@ export const studentApi = {
   // Volunteer verification tasks for applicants
   getAssignedApplicants: () => callApi(() => apiClient.get("/admin/applications")),
 
+  submitPanelistSuggestion: (id: string, suggestion: string) =>
+    callApi(() =>
+      apiClient.patch(`/admin/applications/${encodeURIComponent(id)}/panel-suggestion`, { suggestion })
+    ),
+
   updateVolunteerSuggestion: (
     id: string,
     suggestion: string,
@@ -257,6 +262,14 @@ export const studentApi = {
 
   checkVolunteerStatus: (email: string) =>
     callApi(() => apiClient.get(`/admin/volunteers/status/${encodeURIComponent(email)}`)),
+
+  getVolunteerRequests: (email: string) =>
+    callApi(() => apiClient.get(`/admin/volunteers/requests/${encodeURIComponent(email)}`)),
+
+  respondToVolunteerRequest: (
+    requestId: string | number,
+    payload: { email: string; name?: string; role?: string; action: "accept" | "decline" }
+  ) => callApi(() => apiClient.post(`/admin/volunteers/requests/${requestId}/respond`, payload)),
 
   getVolunteersList: () => callApi(() => apiClient.get("/admin/volunteers/list")),
 
