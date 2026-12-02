@@ -18,7 +18,7 @@ import {
   ExclamationCircleIcon,
 } from "@heroicons/react/24/outline";
 import StudentSidebar from "../../components/StudentSidebar";
-import { studentApi, getStoredUser } from "../../lib/api";
+import { studentApi, getStoredUser, saveUser } from "../../lib/api";
 
 export default function StudentDashboardScreen() {
   const [user, setUser] = useState<any>(null);
@@ -28,21 +28,73 @@ export default function StudentDashboardScreen() {
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState("");
 
-  const studentName = user?.fullName || "Scholar";
+  const studentName = user?.fullName || user?.name || "Scholar";
   const rollNumber = user?.rollNumber || user?.applicationNumber || "";
-  const collegeName = user?.collegeName || "";
-  const degree = user?.degreeBranch || "";
+  const collegeName = user?.collegeName || user?.college || "";
+  const degree = user?.degreeBranch || user?.degree || "";
 
   useEffect(() => {
     const stored = getStoredUser();
-    studentApi.getScholarProfile().then(res => { if (res.success) setUser(res.data.values); });
+    const cleanEmail = String(stored?.email || "").trim().toLowerCase();
+    const profileCacheKey = cleanEmail ? `maatram_scholar_profile_cache_${cleanEmail}` : "maatram_scholar_profile_cache";
+    const assignedCacheKey = cleanEmail ? `maatram_assigned_apps_${cleanEmail}` : "maatram_assigned_apps";
 
-    // Fetch applications for volunteer verification
+    // Instant hydration at 0ms from cached scholar profile or stored login user
+    let hydrated = false;
+    try {
+      const cachedProfile = localStorage.getItem(profileCacheKey);
+      if (cachedProfile) {
+        const parsed = JSON.parse(cachedProfile);
+        if (parsed && typeof parsed === "object") {
+          setUser(parsed);
+          hydrated = true;
+        }
+      }
+    } catch {}
+    if (!hydrated && stored) {
+      setUser(stored);
+    }
+
+    try {
+      const cachedApps = localStorage.getItem(assignedCacheKey) || sessionStorage.getItem(assignedCacheKey);
+      if (cachedApps) {
+        const parsedApps = JSON.parse(cachedApps);
+        if (Array.isArray(parsedApps)) {
+          setAssignedApplicants(parsedApps);
+        }
+      }
+    } catch {}
+
+    // Background refresh from backend
+    studentApi.getScholarProfile().then((res) => {
+      if (res.success && res.data?.values) {
+        setUser(res.data.values);
+        try {
+          localStorage.setItem(profileCacheKey, JSON.stringify(res.data.values));
+          if (stored) {
+            saveUser({ ...stored, ...res.data.values });
+          }
+        } catch {}
+      }
+    }).catch(() => {});
+
     const fetchVerificationQueue = async () => {
       try {
         const res = await studentApi.getAssignedApplicants();
         if (res.success && Array.isArray(res.data)) {
-          setAssignedApplicants(res.data.filter((a: any) => stored?.email && [a.tele_volunteer_email, a.physical_volunteer_email].some(email => email?.toLowerCase() === stored.email.toLowerCase())));
+          const filtered = res.data.filter(
+            (a: any) =>
+              cleanEmail &&
+              [a.tele_volunteer_email, a.physical_volunteer_email, a.panel_alumni_1_email, a.panel_alumni_2_email].some(
+                (email) => String(email || "").trim().toLowerCase() === cleanEmail
+              )
+          );
+          setAssignedApplicants(filtered);
+          try {
+            const serialized = JSON.stringify(filtered);
+            localStorage.setItem(assignedCacheKey, serialized);
+            sessionStorage.setItem(assignedCacheKey, serialized);
+          } catch {}
         }
       } catch (err) {
         console.error("Failed to load volunteer applications:", err);

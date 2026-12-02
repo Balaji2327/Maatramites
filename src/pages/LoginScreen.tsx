@@ -126,7 +126,12 @@ export default function LoginScreen() {
         const userProfile = !isAlumni ? {
           id: u.id, email: u.email, role: detectedRole, name: meta.scholar_fullName || meta.full_name || "",
           fullName: meta.scholar_fullName || meta.full_name || "", rollNumber: meta.scholar_rollNumber || meta.roll_number || "",
-          college: meta.scholar_collegeName || meta.college_name || "", degree: meta.scholar_degreeBranch || meta.degree_branch || "",
+          college: meta.scholar_collegeName || meta.college_name || "",
+          collegeName: meta.scholar_collegeName || meta.college_name || "",
+          degree: meta.scholar_degreeBranch || meta.degree_branch || "",
+          degreeBranch: meta.scholar_degreeBranch || meta.degree_branch || "",
+          cgpa: meta.scholar_cgpa || "",
+          attendance: meta.scholar_attendance || "",
           phone: meta.scholar_mobileNumber || meta.phone || u.phone || "",
         } : {
           id: u.id,

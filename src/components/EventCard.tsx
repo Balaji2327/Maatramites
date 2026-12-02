@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { eventBannerUrl } from "../lib/api";
 import {
   CalendarDaysIcon,
   ClockIcon,
@@ -190,7 +191,7 @@ export default function EventCard({
             {event.imageUrl && (
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-black/5">
             <Image
-              src={event.imageUrl}
+              src={eventBannerUrl(event.imageUrl)}
               alt={event.title}
               fill
               unoptimized

@@ -129,9 +129,9 @@ function UploadPreview({ url, title, onClose }: { url: string; title: string; on
           {!ready && !failed && <span role="status" className="absolute text-xs text-black/65">Loading document…</span>}
           {failed ? <p role="alert" className="text-xs text-black/65">This document could not be displayed.</p>
             : source && (pdf ? <iframe title={title} src={source} onLoad={() => setReady(true)}
-                className={`w-full h-[65vh] rounded-md border border-black/15 bg-white ${ready ? "" : "invisible"}`} />
+              className={`w-full h-[65vh] rounded-md border border-black/15 bg-white ${ready ? "" : "invisible"}`} />
               : <img src={source} alt={title} fetchPriority="high" onLoad={() => setReady(true)} onError={() => setFailed(true)}
-                  className={`max-h-[70vh] w-auto object-contain rounded-md border border-black/15 ${ready ? "" : "invisible"}`} />)}
+                className={`max-h-[70vh] w-auto object-contain rounded-md border border-black/15 ${ready ? "" : "invisible"}`} />)}
         </div>
         <footer className="p-3 border-t border-black/15 flex justify-end bg-white">
           <button type="button" onClick={onClose} className="px-5 py-2 bg-black text-white font-heading font-bold text-xs rounded-md cursor-pointer">
@@ -411,7 +411,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           const serialized = JSON.stringify(matching);
           localStorage.setItem(`maatram_assigned_apps_${cleanEmail}`, serialized);
           sessionStorage.setItem(`maatram_assigned_apps_${cleanEmail}`, serialized);
-        } catch {}
+        } catch { }
       }
     } catch {
       setAssignedApplications([]);
@@ -490,7 +490,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           setAssignedApplications(parsedApps);
         }
       }
-    } catch {}
+    } catch { }
 
     // Authoritative check against backend database
     studentApi
@@ -559,7 +559,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
         });
         setIsOfflineEventVolunteer(enrolledInOffline);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     studentApi
       .getVolunteerRequests(cleanEmail)
@@ -568,7 +568,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           setDistrictRequests(reqRes.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     loadAssignedApplications(cleanEmail, storedName);
   }, [role, isAlumni]);
@@ -1097,7 +1097,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           )}
 
           {/* Admin Physical Volunteer Requests for this Member's District */}
-          {!isLoadingVolunteerState && !selectedAssignedApplication && districtRequests.filter((r) => r.status === "pending").length > 0 && (
+          {!selectedAssignedApplication && districtRequests.filter((r) => r.status === "pending").length > 0 && (
             <div className="space-y-3">
               {districtRequests
                 .filter((r) => r.status === "pending")
@@ -1147,16 +1147,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
           {/* ========================================================================= */}
           {/* CASE A: FULL PAGE APPLICATION DOCUMENT VIEW (MATCHING ADMIN SIDE UI EXACTLY) */}
           {/* ========================================================================= */}
-          {isLoadingVolunteerState ? (
-            <div className="flex-1 flex items-center justify-center py-20">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <div className="w-8 h-8 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs font-heading font-bold text-black/65">
-                  Loading volunteer workspace...
-                </p>
-              </div>
-            </div>
-          ) : selectedAssignedApplication ? (
+          {selectedAssignedApplication ? (
             <div className="w-full space-y-6 animate-in fade-in duration-200">
               {/* Official Trust Application Sheet matching screenshot */}
               <div className="bg-white border border-black/15 rounded-xl p-6 sm:p-10 space-y-7">
@@ -2000,146 +1991,146 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
                         </tr>
                       ) : (
                         filteredApplications.map((app) => (
-                        <tr
-                          key={app.id || app.application_number}
-                          className="hover:bg-brand/15 transition cursor-pointer"
-                          onClick={() => handleOpenApplicantPage(app)}
-                        >
-                          {/* Application No */}
-                          <td className="py-3.5 px-4 font-mono font-bold text-black">
-                            <div>{app.application_number || "—"}</div>
-                            <div className="text-[10px] text-black/65 font-normal mt-0.5">
-                              {app.created_at
-                                ? new Date(app.created_at).toLocaleDateString("en-GB")
-                                : "17/11/2026"}
-                            </div>
-                            {app._matchedRole === "panelist" ? (
-                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-black text-white text-[10px] font-bold rounded-md">
-                                <span>Phase 3: Panelist</span>
-                              </span>
-                            ) : app.status === "physical_verification_in_progress" || app.status === "telephonic_done" || app._matchedRole === "physical" ? (
-                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-brand/15 border border-brand/60 text-black text-[10px] font-bold rounded-md">
-                                <HomeModernIcon className="w-3 h-3 text-black" />
-                                <span>Phase 2: Physical</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-brand/15 border border-brand/60 text-black text-[10px] font-bold rounded-md">
-                                <PhoneIcon className="w-3 h-3 text-black" />
-                                <span>Phase 1: Tele</span>
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Student Name */}
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-black text-sm">
-                              {app.full_name || app.name || "Student Applicant"}
-                            </div>
-                            <div className="text-[11px] text-black/65 mt-0.5 flex items-center gap-1.5">
-                              <span>{app.gender || "Male"}</span>
-                              <span>•</span>
-                              <span className="text-black font-medium">
-                                {app.is_first_graduate || app.first_graduate ? "First Graduate" : "Regular"}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Contact Info */}
-                          <td className="py-3.5 px-4 text-black">
-                            <div className="flex items-center gap-1.5 font-medium">
-                              <PhoneIcon className="w-3.5 h-3.5 text-black/65 shrink-0" />
-                              <span>{app.mobile_number || app.phone || "—"}</span>
-                            </div>
-                            <div className="text-[11px] text-black/65 mt-0.5 flex items-center gap-1.5">
-                              <EnvelopeIcon className="w-3.5 h-3.5 text-black/65 shrink-0" />
-                              <span className="truncate max-w-[170px]">{app.email || "—"}</span>
-                            </div>
-                          </td>
-
-                          {/* District */}
-                          <td className="py-3.5 px-4 text-black">
-                            <div className="font-bold text-black">{app.district || "—"}</div>
-                            <div className="text-[11px] text-black/65">{app.pincode || app.pin_code || ""}</div>
-                          </td>
-
-                          {/* 12th Cutoff */}
-                          <td className="py-3.5 px-4 font-mono">
-                            <span className="px-2.5 py-1 rounded-md bg-brand/15 border border-brand/60 text-black font-bold text-xs inline-block">
-                              {app.twelfth_cutoff || "—"}
-                            </span>
-                            <div className="text-[10px] text-black/65 mt-0.5">
-                              {app.twelfth_stream || app.twelfth_group || "CS"}
-                            </div>
-                          </td>
-
-                          {/* Course Preference */}
-                          <td className="py-3.5 px-4 text-black">
-                            <div className="flex items-center gap-1.5 font-semibold">
-                              <AcademicCapIcon className="w-4 h-4 text-black/65 shrink-0" />
-                              <span>{app.preferred_degree || "Engineering (B.E / B.Tech)"}</span>
-                            </div>
-                          </td>
-
-                          {/* Family Income */}
-                          <td className="py-3.5 px-4">
-                            <span className="px-2.5 py-1 rounded-lg bg-brand/15 border border-brand/60 text-black font-bold text-[11px] inline-block">
-                              {app.family_annual_income || app.annual_income || "12000"}
-                            </span>
-                          </td>
-
-                          {/* Volunteer Suggestion */}
-                          <td className="py-3.5 px-4 max-w-[220px]">
-                            {app.physical_volunteer_suggestion ? (
-                              <div className="p-2 rounded-md bg-brand/15 border border-brand/60 text-[11px] text-black leading-snug">
-                                <span className="text-[10px] uppercase font-bold text-black block mb-0.5">Phase 2 Physical</span>
-                                <p className="line-clamp-2">{app.physical_volunteer_suggestion}</p>
-                                {app.physical_volunteer_name && (
-                                  <p className="text-[10px] text-black font-bold mt-1">
-                                    — {app.physical_volunteer_name}
-                                  </p>
-                                )}
+                          <tr
+                            key={app.id || app.application_number}
+                            className="hover:bg-brand/15 transition cursor-pointer"
+                            onClick={() => handleOpenApplicantPage(app)}
+                          >
+                            {/* Application No */}
+                            <td className="py-3.5 px-4 font-mono font-bold text-black">
+                              <div>{app.application_number || "—"}</div>
+                              <div className="text-[10px] text-black/65 font-normal mt-0.5">
+                                {app.created_at
+                                  ? new Date(app.created_at).toLocaleDateString("en-GB")
+                                  : "17/11/2026"}
                               </div>
-                            ) : app.tele_volunteer_suggestion || app.volunteer_suggestion ? (
-                              <div className="p-2 rounded-md bg-brand/15 border border-brand/60 text-[11px] text-black leading-snug">
-                                <span className="text-[10px] uppercase font-bold text-black block mb-0.5">Phase 1 Tele</span>
-                                <p className="line-clamp-2">{app.tele_volunteer_suggestion || app.volunteer_suggestion}</p>
-                                {(app.tele_volunteer_name || app.volunteer_name) && (
-                                  <p className="text-[10px] text-black font-bold mt-1">
-                                    — {app.tele_volunteer_name || app.volunteer_name}
-                                  </p>
-                                )}
+                              {app._matchedRole === "panelist" ? (
+                                <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-black text-white text-[10px] font-bold rounded-md">
+                                  <span>Phase 3: Panelist</span>
+                                </span>
+                              ) : app.status === "physical_verification_in_progress" || app.status === "telephonic_done" || app._matchedRole === "physical" ? (
+                                <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-brand/15 border border-brand/60 text-black text-[10px] font-bold rounded-md">
+                                  <HomeModernIcon className="w-3 h-3 text-black" />
+                                  <span>Phase 2: Physical</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 bg-brand/15 border border-brand/60 text-black text-[10px] font-bold rounded-md">
+                                  <PhoneIcon className="w-3 h-3 text-black" />
+                                  <span>Phase 1: Tele</span>
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Student Name */}
+                            <td className="py-3.5 px-4">
+                              <div className="font-bold text-black text-sm">
+                                {app.full_name || app.name || "Student Applicant"}
                               </div>
-                            ) : (
-                              <div className="flex items-center gap-1.5 text-black/65 text-xs">
-                                <span className="italic">No remarks</span>
-                                <span className="text-[10px] text-black font-bold underline cursor-pointer">
-                                  + Record
+                              <div className="text-[11px] text-black/65 mt-0.5 flex items-center gap-1.5">
+                                <span>{app.gender || "Male"}</span>
+                                <span>•</span>
+                                <span className="text-black font-medium">
+                                  {app.is_first_graduate || app.first_graduate ? "First Graduate" : "Regular"}
                                 </span>
                               </div>
-                            )}
-                          </td>
+                            </td>
 
-                          {/* Siblings */}
-                          <td className="py-3.5 px-4 text-black font-mono text-center">
-                            {app.siblings_count ?? (Array.isArray(app.siblings) ? app.siblings.length : 0)}
-                          </td>
+                            {/* Contact Info */}
+                            <td className="py-3.5 px-4 text-black">
+                              <div className="flex items-center gap-1.5 font-medium">
+                                <PhoneIcon className="w-3.5 h-3.5 text-black/65 shrink-0" />
+                                <span>{app.mobile_number || app.phone || "—"}</span>
+                              </div>
+                              <div className="text-[11px] text-black/65 mt-0.5 flex items-center gap-1.5">
+                                <EnvelopeIcon className="w-3.5 h-3.5 text-black/65 shrink-0" />
+                                <span className="truncate max-w-[170px]">{app.email || "—"}</span>
+                              </div>
+                            </td>
 
-                          {/* Actions */}
-                          <td className="py-3.5 px-4 text-center">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenApplicantPage(app);
-                              }}
-                              className="w-8 h-8 rounded-md bg-black/5 hover:bg-brand text-black hover:text-black flex items-center justify-center transition cursor-pointer mx-auto"
-                              title="View Full Application Page"
-                            >
-                              <EyeIcon className="w-4 h-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                            {/* District */}
+                            <td className="py-3.5 px-4 text-black">
+                              <div className="font-bold text-black">{app.district || "—"}</div>
+                              <div className="text-[11px] text-black/65">{app.pincode || app.pin_code || ""}</div>
+                            </td>
+
+                            {/* 12th Cutoff */}
+                            <td className="py-3.5 px-4 font-mono">
+                              <span className="px-2.5 py-1 rounded-md bg-brand/15 border border-brand/60 text-black font-bold text-xs inline-block">
+                                {app.twelfth_cutoff || "—"}
+                              </span>
+                              <div className="text-[10px] text-black/65 mt-0.5">
+                                {app.twelfth_stream || app.twelfth_group || "CS"}
+                              </div>
+                            </td>
+
+                            {/* Course Preference */}
+                            <td className="py-3.5 px-4 text-black">
+                              <div className="flex items-center gap-1.5 font-semibold">
+                                <AcademicCapIcon className="w-4 h-4 text-black/65 shrink-0" />
+                                <span>{app.preferred_degree || "Engineering (B.E / B.Tech)"}</span>
+                              </div>
+                            </td>
+
+                            {/* Family Income */}
+                            <td className="py-3.5 px-4">
+                              <span className="px-2.5 py-1 rounded-lg bg-brand/15 border border-brand/60 text-black font-bold text-[11px] inline-block">
+                                {app.family_annual_income || app.annual_income || "12000"}
+                              </span>
+                            </td>
+
+                            {/* Volunteer Suggestion */}
+                            <td className="py-3.5 px-4 max-w-[220px]">
+                              {app.physical_volunteer_suggestion ? (
+                                <div className="p-2 rounded-md bg-brand/15 border border-brand/60 text-[11px] text-black leading-snug">
+                                  <span className="text-[10px] uppercase font-bold text-black block mb-0.5">Phase 2 Physical</span>
+                                  <p className="line-clamp-2">{app.physical_volunteer_suggestion}</p>
+                                  {app.physical_volunteer_name && (
+                                    <p className="text-[10px] text-black font-bold mt-1">
+                                      — {app.physical_volunteer_name}
+                                    </p>
+                                  )}
+                                </div>
+                              ) : app.tele_volunteer_suggestion || app.volunteer_suggestion ? (
+                                <div className="p-2 rounded-md bg-brand/15 border border-brand/60 text-[11px] text-black leading-snug">
+                                  <span className="text-[10px] uppercase font-bold text-black block mb-0.5">Phase 1 Tele</span>
+                                  <p className="line-clamp-2">{app.tele_volunteer_suggestion || app.volunteer_suggestion}</p>
+                                  {(app.tele_volunteer_name || app.volunteer_name) && (
+                                    <p className="text-[10px] text-black font-bold mt-1">
+                                      — {app.tele_volunteer_name || app.volunteer_name}
+                                    </p>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5 text-black/65 text-xs">
+                                  <span className="italic">No remarks</span>
+                                  <span className="text-[10px] text-black font-bold underline cursor-pointer">
+                                    + Record
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* Siblings */}
+                            <td className="py-3.5 px-4 text-black font-mono text-center">
+                              {app.siblings_count ?? (Array.isArray(app.siblings) ? app.siblings.length : 0)}
+                            </td>
+
+                            {/* Actions */}
+                            <td className="py-3.5 px-4 text-center">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenApplicantPage(app);
+                                }}
+                                className="w-8 h-8 rounded-md bg-black/5 hover:bg-brand text-black hover:text-black flex items-center justify-center transition cursor-pointer mx-auto"
+                                title="View Full Application Page"
+                              >
+                                <EyeIcon className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
                       )}
                     </tbody>
                   </table>
@@ -2150,7 +2141,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
             /* ========================================================================= */
             /* CASE C: VOLUNTEER REGISTRATION OR STATUS CARD (Image 1 style) */
             /* ========================================================================= */
-            <div className="space-y-6">
+            <div className="flex-1 flex flex-col min-h-[calc(100vh-5rem)] space-y-6">
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
@@ -2300,11 +2291,10 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
                                 Physical Visit Availability & Location
                               </span>
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                  formData.availableForPhysical
-                                    ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                                    : "bg-black/5 text-black/65 border-black/15"
-                                }`}
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${formData.availableForPhysical
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                                  : "bg-black/5 text-black/65 border-black/15"
+                                  }`}
                               >
                                 {formData.availableForPhysical ? "Available for Home Visits" : "Currently Unavailable"}
                               </span>
