@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,6 +12,8 @@ import {
   Cog6ToothIcon,
   ArrowLeftOnRectangleIcon,
   UserGroupIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import AskMarkBot from "./AskMarkBot";
 import SignOutModal from "./SignOutModal";
@@ -33,15 +35,45 @@ interface StudentSidebarProps {
   studentName?: string;
 }
 
+const SIDEBAR_STORAGE_KEY = "maatram_student_sidebar_expanded";
+let clientHasHydrated = false;
+
 export default function StudentSidebar({
   activeTab,
   onTabChange,
   sectionRole = "student",
-  onSectionRoleChange,
-  studentName = "Scholar",
 }: StudentSidebarProps) {
   const pathname = usePathname();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+  const [hasMounted, setHasMounted] = useState(clientHasHydrated);
+  const [isExpanded, setIsExpanded] = useState<boolean>(() => {
+    if (clientHasHydrated && typeof window !== "undefined") {
+      try {
+        return localStorage.getItem(SIDEBAR_STORAGE_KEY) !== "false";
+      } catch {}
+    }
+    return true;
+  });
+
+  useLayoutEffect(() => {
+    clientHasHydrated = true;
+    try {
+      const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "false") setIsExpanded(false);
+    } catch {}
+    const id = requestAnimationFrame(() => setHasMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const toggleSidebar = () => {
+    setIsExpanded((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Auto-detect role from URL if not explicitly provided
   const isAlumni = sectionRole === "alumni" || pathname?.startsWith("/alumni");
@@ -69,37 +101,37 @@ export default function StudentSidebar({
   const studentNavItems = [
     {
       id: "dashboard" as StudentNavTab,
-      label: "DASHBOARD",
+      label: "Dashboard",
       href: "/student/dashboard",
       icon: Squares2X2Icon,
     },
     {
       id: "academic" as StudentNavTab,
-      label: "ACADEMIC",
+      label: "Academic",
       href: "/student/academic",
       icon: AcademicCapIcon,
     },
     {
       id: "events" as StudentNavTab,
-      label: "EVENTS",
+      label: "Events",
       href: "/student/events",
       icon: CalendarDaysIcon,
     },
     {
       id: "posts" as StudentNavTab,
-      label: "POSTS",
+      label: "Posts",
       href: "/student/posts",
       icon: ChatBubbleLeftRightIcon,
     },
     {
       id: "volunteer" as StudentNavTab,
-      label: "VOLUNTEER",
+      label: "Volunteer",
       href: "/student/volunteer",
       icon: UserGroupIcon,
     },
     {
       id: "network" as StudentNavTab,
-      label: "ALUMNI",
+      label: "Alumni",
       href: "/student/alumni",
       icon: UserGroupIcon,
     },
@@ -109,31 +141,31 @@ export default function StudentSidebar({
   const alumniNavItems = [
     {
       id: "dashboard" as StudentNavTab,
-      label: "DASHBOARD",
+      label: "Dashboard",
       href: "/alumni/dashboard",
       icon: Squares2X2Icon,
     },
     {
       id: "events" as StudentNavTab,
-      label: "EVENTS",
+      label: "Events",
       href: "/alumni/events",
       icon: CalendarDaysIcon,
     },
     {
       id: "network" as StudentNavTab,
-      label: "NETWORK",
+      label: "Network",
       href: "/alumni/network",
       icon: UserGroupIcon,
     },
     {
       id: "posts" as StudentNavTab,
-      label: "POSTS",
+      label: "Posts",
       href: "/alumni/posts",
       icon: ChatBubbleLeftRightIcon,
     },
     {
       id: "volunteer" as StudentNavTab,
-      label: "VOLUNTEER",
+      label: "Volunteer",
       href: "/alumni/volunteer",
       icon: UserGroupIcon,
     },
@@ -150,118 +182,154 @@ export default function StudentSidebar({
     }
   };
 
-
   return (
     <>
-      <aside className="w-[72px] bg-white text-slate-800 shrink-0 flex flex-col justify-between border-r border-slate-200/90 min-h-screen shadow-2xs sticky top-0 h-screen select-none z-30">
+      <aside
+        suppressHydrationWarning
+        className={`${
+          isExpanded ? "w-60" : "w-[72px]"
+        } relative bg-white text-black font-primary shrink-0 flex flex-col justify-between border-r border-black/15 min-h-screen sticky top-0 h-screen select-none ${
+          hasMounted ? "transition-all duration-200 ease-in-out" : ""
+        } z-30 print:hidden`}
+      >
+        {/* Edge Collapse / Expand Toggle Button */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+          title={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+          className="absolute -right-3 top-5 z-20 w-6 h-6 rounded-full bg-white border border-black/20 shadow-xs flex items-center justify-center text-black/70 hover:text-black hover:border-black/40 hover:bg-brand/15 transition cursor-pointer"
+        >
+          {isExpanded ? (
+            <ChevronLeftIcon className="w-3.5 h-3.5 stroke-[2.2]" />
+          ) : (
+            <ChevronRightIcon className="w-3.5 h-3.5 stroke-[2.2]" />
+          )}
+        </button>
+
         {/* Top Branding Section & Nav */}
         <div className="flex flex-col flex-1 min-h-0">
-          {/* Top App Logo Box */}
-          <div className="h-16 border-b border-slate-100 flex items-center justify-center p-2 shrink-0">
+          {/* Top App Logo */}
+          <div
+            className={`border-b border-black/10 flex items-center justify-center shrink-0 ${
+              isExpanded ? "h-20 px-4" : "h-16 px-2"
+            }`}
+          >
             <Link
               href={isAlumni ? "/alumni/dashboard" : "/student/dashboard"}
-              className="flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+              className="flex items-center justify-center transition-opacity hover:opacity-85 cursor-pointer"
               title="Maatram Foundation"
             >
               <Image
                 src="/assets/images/logo.png"
-                alt="Maatram"
-                width={40}
-                height={40}
+                alt="Maatram Foundation"
+                width={isExpanded ? 150 : 44}
+                height={isExpanded ? 52 : 44}
                 priority
-                className="w-9 h-9 object-contain"
+                className={
+                  isExpanded
+                    ? "h-12 w-auto max-w-[160px] object-contain"
+                    : "w-11 h-11 object-contain"
+                }
               />
             </Link>
           </div>
 
-          {/* Vertical Icon + Subtitle Navigation List */}
-          <nav className="py-2 overflow-y-auto flex-1 flex flex-col items-center gap-0.5 scrollbar-none">
+          {/* Navigation List */}
+          <nav className="py-3 overflow-y-auto flex-1 flex flex-col gap-1 scrollbar-none">
             {mainNavItems.map((item) => {
               const isActive = currentTab === item.id;
               const Icon = item.icon;
-              const activeBg = "bg-amber-50/80";
-              const activeText = "text-amber-800";
-              const activeBar = "bg-[#F7BC0F]";
 
               return (
                 <Link
                   key={item.id}
                   href={item.href}
                   onClick={() => onTabChange?.(item.id)}
-                  className={`group relative w-full flex flex-col items-center justify-center py-2 px-1 transition-colors cursor-pointer ${
+                  aria-label={item.label}
+                  title={isExpanded ? undefined : item.label}
+                  className={`group relative mx-2.5 flex items-center rounded-lg transition-colors cursor-pointer ${
+                    isExpanded ? "gap-3 px-3 py-2.5 justify-start" : "p-2.5 justify-center"
+                  } ${
                     isActive
-                      ? `${activeBg} ${activeText}`
-                      : "text-slate-700 hover:text-slate-950 hover:bg-slate-50"
+                      ? "bg-brand/15 text-black"
+                      : "text-black/70 hover:text-black hover:bg-black/5"
                   }`}
-                  title={item.label}
                 >
-                  {/* Active Right Indicator Bar */}
                   {isActive && (
-                    <span className={`absolute right-0 top-0 bottom-0 w-[3px] ${activeBar} rounded-l`} />
+                    <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-brand rounded-r" />
                   )}
 
-                  {/* Icon */}
                   <Icon
-                    className={`w-5 h-5 stroke-[1.8] transition-transform duration-200 group-hover:scale-110 ${
-                      isActive ? activeText : "text-slate-900"
+                    className={`w-5 h-5 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                      isActive ? "text-black stroke-[2.1]" : "text-black/75 stroke-[1.8] group-hover:text-black"
                     }`}
                   />
 
-                  {/* All-Caps Label Underneath */}
-                  <span
-                    className={`text-[8px] font-mono font-extrabold tracking-tight mt-1 uppercase text-center leading-tight line-clamp-1 max-w-[68px] ${
-                      isActive ? `${activeText} font-black` : "text-slate-800"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+                  {isExpanded && (
+                    <span
+                      className={`font-primary text-sm truncate ${
+                        isActive ? "font-semibold text-black" : "font-medium"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  )}
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        {/* Bottom Section (Settings & Sign Out) */}
-        <div className="border-t border-slate-100 flex flex-col items-center py-1.5 shrink-0">
-          {/* Settings Tab */}
+        {/* Bottom Section (Settings & Logout) */}
+        <div className="border-t border-black/10 py-3 flex flex-col gap-1 shrink-0">
           <Link
             href={settingsHref}
             onClick={() => onTabChange?.("settings")}
-            className={`group relative w-full flex flex-col items-center justify-center py-2 px-1 transition-colors cursor-pointer ${
+            aria-label="Settings"
+            title={isExpanded ? undefined : "Settings"}
+            className={`group relative mx-2.5 flex items-center rounded-lg transition-colors cursor-pointer ${
+              isExpanded ? "gap-3 px-3 py-2.5 justify-start" : "p-2.5 justify-center"
+            } ${
               currentTab === "settings"
-                ? "bg-amber-50/80 text-amber-800"
-                : "text-slate-700 hover:text-slate-950 hover:bg-slate-50"
+                ? "bg-brand/15 text-black"
+                : "text-black/70 hover:text-black hover:bg-black/5"
             }`}
-            title="Settings"
           >
             {currentTab === "settings" && (
-              <span className="absolute right-0 top-0 bottom-0 w-[3px] bg-[#F7BC0F] rounded-l" />
+              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-brand rounded-r" />
             )}
             <Cog6ToothIcon
-              className={`w-5 h-5 stroke-[1.8] transition-transform duration-200 group-hover:scale-110 ${
-                currentTab === "settings" ? "text-amber-800" : "text-slate-900"
+              className={`w-5 h-5 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
+                currentTab === "settings" ? "text-black stroke-[2.1]" : "text-black/75 stroke-[1.8] group-hover:text-black"
               }`}
             />
-            <span
-              className={`text-[8px] font-mono font-extrabold tracking-tight mt-1 uppercase text-center leading-tight ${
-                currentTab === "settings" ? "text-amber-800 font-black" : "text-slate-800"
-              }`}
-            >
-              SETTINGS
-            </span>
+            {isExpanded && (
+              <span
+                className={`font-primary text-sm truncate ${
+                  currentTab === "settings" ? "font-semibold text-black" : "font-medium"
+                }`}
+              >
+                Settings
+              </span>
+            )}
           </Link>
 
-          {/* Sign Out Button */}
           <button
             type="button"
             onClick={() => setIsSignOutModalOpen(true)}
-            className="group w-full flex flex-col items-center justify-center py-2 px-1 text-slate-500 hover:text-red-600 hover:bg-red-50/60 transition cursor-pointer mt-0.5"
-            title="Sign Out"
+            aria-label="Logout"
+            title={isExpanded ? undefined : "Logout"}
+            className={`group mx-2.5 flex items-center rounded-lg text-black/65 hover:text-red-600 hover:bg-red-50/70 transition-colors cursor-pointer ${
+              isExpanded ? "gap-3 px-3 py-2.5 justify-start" : "p-2.5 justify-center"
+            }`}
           >
-            <ArrowLeftOnRectangleIcon className="w-4 h-4 stroke-[2] text-slate-600 group-hover:text-red-600 transition-transform duration-200 group-hover:scale-110" />
-            <span className="text-[8px] font-mono font-extrabold tracking-tight mt-1 uppercase text-center text-slate-600 group-hover:text-red-600">
-              LOGOUT
-            </span>
+            <ArrowLeftOnRectangleIcon className="w-5 h-5 shrink-0 stroke-[1.8] text-black/70 group-hover:text-red-600 transition-transform duration-150 group-hover:scale-105" />
+            {isExpanded && (
+              <span className="font-primary text-sm font-medium truncate">
+                Logout
+              </span>
+            )}
           </button>
         </div>
 
