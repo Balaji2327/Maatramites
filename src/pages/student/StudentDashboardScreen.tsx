@@ -50,7 +50,7 @@ export default function StudentDashboardScreen() {
           hydrated = true;
         }
       }
-    } catch {}
+    } catch { }
     if (!hydrated && stored) {
       setUser(stored);
     }
@@ -63,7 +63,7 @@ export default function StudentDashboardScreen() {
           setAssignedApplicants(parsedApps);
         }
       }
-    } catch {}
+    } catch { }
 
     // Background refresh from backend
     studentApi.getScholarProfile().then((res) => {
@@ -74,9 +74,9 @@ export default function StudentDashboardScreen() {
           if (stored) {
             saveUser({ ...stored, ...res.data.values });
           }
-        } catch {}
+        } catch { }
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
     const fetchVerificationQueue = async () => {
       try {
@@ -94,7 +94,7 @@ export default function StudentDashboardScreen() {
             const serialized = JSON.stringify(filtered);
             localStorage.setItem(assignedCacheKey, serialized);
             sessionStorage.setItem(assignedCacheKey, serialized);
-          } catch {}
+          } catch { }
         }
       } catch (err) {
         console.error("Failed to load volunteer applications:", err);
@@ -285,7 +285,7 @@ export default function StudentDashboardScreen() {
                           {app.full_name || "Applicant"}
                         </h4>
                         <p className="text-[11px] text-black/65">
-                          {app.district || "Tamil Nadu"} • Cutoff: <strong className="text-black">{app.twelfth_cutoff || app.twelfthCutoff || "—"}</strong>
+                          {app.district || "Tamil Nadu"} • Cutoff: <strong className="text-black">{app.Twelfth_cutoff || app.TwelfthCutoff || "—"}</strong>
                         </p>
                       </div>
 

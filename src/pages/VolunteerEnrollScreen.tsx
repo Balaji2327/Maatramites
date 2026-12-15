@@ -1009,7 +1009,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
       `"${app.mobile_number || app.phone || ""}"`,
       `"${app.email || ""}"`,
       `"${app.district || ""}"`,
-      `"${app.twelfth_cutoff || ""}"`,
+      `"${app.Twelfth_cutoff || ""}"`,
       `"${app.preferred_degree || ""}"`,
       `"${app.family_annual_income || app.annual_income || ""}"`,
       `"${(app.volunteer_suggestion || "").replace(/"/g, '""')}"`,
@@ -2056,10 +2056,10 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
                             {/* 12th Cutoff */}
                             <td className="py-3.5 px-4 font-mono">
                               <span className="px-2.5 py-1 rounded-md bg-brand/15 border border-brand/60 text-black font-bold text-xs inline-block">
-                                {app.twelfth_cutoff || "—"}
+                                {app.Twelfth_cutoff || "—"}
                               </span>
                               <div className="text-[10px] text-black/65 mt-0.5">
-                                {app.twelfth_stream || app.twelfth_group || "CS"}
+                                {app.Twelfth_stream || app.Twelfth_group || "CS"}
                               </div>
                             </td>
 
