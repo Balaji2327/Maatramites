@@ -260,7 +260,7 @@ export default function AlumniPostsScreen() {
 
           {/* Posts Feed / Empty States */}
           {filteredPosts.length === 0 ? (
-            <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3 max-w-3xl">
+            <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3 max-w-3xl mx-auto">
               <ChatBubbleLeftRightIcon className="w-12 h-12 text-black/65 mx-auto" />
               <h3 className="font-heading font-bold text-base text-black">
                 {activeTab === "my" ? "No Posts in My Posts" : "No Posts Found"}

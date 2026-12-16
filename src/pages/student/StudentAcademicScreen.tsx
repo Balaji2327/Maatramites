@@ -50,7 +50,7 @@ interface SemesterRecord {
 function calculateCgpa(records: SemesterRecord[]) {
   const graded = records.flatMap(r => r.subjects).filter(s => s.status === "Cleared" && s.gradePoint != null);
   const credits = graded.reduce((total, s) => total + s.credits, 0);
-  return credits ? (graded.reduce((total,s) => total + Number(s.gradePoint) * s.credits, 0) / credits).toFixed(2) : "";
+  return credits ? (graded.reduce((total, s) => total + Number(s.gradePoint) * s.credits, 0) / credits).toFixed(2) : "";
 }
 
 const createEmptyRoadmap = (): SemesterRecord[] => [
@@ -425,187 +425,117 @@ export default function StudentAcademicScreen() {
             </div>
           )}
 
-          {/* ================= 4 WATER-FILLED LIQUID BALLS KPI SECTION ================= */}
-          <div className="bg-white border border-black/15 rounded-xl p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-black/15 gap-2 mb-6">
+          {/* ================= ACADEMIC HEALTH & PERFORMANCE KPI SECTION ================= */}
+          <div className="bg-white border border-black/15 rounded-xl p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-black/15 gap-2">
               <div>
                 <h2 className="font-heading font-bold text-lg text-black tracking-tight">
-                  Academic Health & Performance Indicators
+                  Academic Health &amp; Performance Indicators
                 </h2>
                 <p className="text-xs text-black/65 mt-0.5">
-                  Liquid level gauges reflecting your CGPA, semester completion, and arrear status.
+                  Summary of your CGPA, semester completion, and arrear status.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 md:gap-14 py-3">
-              {/* 1. Cumulative CGPA Liquid Circle */}
-              <div className="flex flex-col items-center text-center">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white overflow-hidden flex items-center justify-center shadow-inner border border-brand/60">
-                  {/* Single Unified Seamless Water Body */}
-                  <div
-                    className="absolute bottom-0 left-0 right-0 bg-brand transition-all duration-1000 ease-out z-10"
-                    style={{ height: `${Math.min(92, Math.max(14, (Number(overallCgpa) || 0) * 10))}%` }}
-                  >
-                    {/* Top Animated Waves - with overlapping top edge to completely prevent any separation line */}
-                    <div className="absolute -top-[18px] left-0 right-0 h-[20px] overflow-hidden pointer-events-none">
-                      {/* Back wave */}
-                      <svg
-                        className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-back opacity-100"
-                        viewBox="0 0 1000 100"
-                        preserveAspectRatio="none"
-                      >
-                        <path d="M0,58 C140,100 310,0 500,58 C690,100 860,0 1000,58 L1000,100 L0,100 Z" />
-                      </svg>
-                      {/* Front wave identical color to body */}
-                      <svg
-                        className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-front opacity-95"
-                        viewBox="0 0 1000 100"
-                        preserveAspectRatio="none"
-                      >
-                        <path d="M0,50 C180,0 320,100 500,50 C680,0 820,100 1000,50 L1000,100 L0,100 Z" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Inner Center Text */}
-                  <div className="relative z-20 flex flex-col items-center justify-center text-black pointer-events-none drop-shadow-xs">
-                    <span className="font-heading font-bold text-lg sm:text-xl tracking-tight text-black leading-none">
-                      {overallCgpa || "-"}
-                    </span>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-black mt-0.5">
-                      {totalEarnedCredits > 0 ? `${totalEarnedCredits} hrs` : "0 hrs"}
-                    </span>
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* 1. Cumulative CGPA */}
+              <div className="rounded-lg border border-black/15 bg-black/[0.02] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-black/65">
+                    CGPA / Overall
+                  </span>
+                  <span className="text-[11px] font-mono font-bold text-black/70">
+                    {totalEarnedCredits > 0 ? `${totalEarnedCredits} hrs` : "0 hrs"}
+                  </span>
                 </div>
-
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-black mt-2.5">
-                  CGPA / OVERALL
-                </span>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-heading font-bold text-2xl text-black">
+                    {overallCgpa || "-"}
+                  </span>
+                  <span className="text-xs font-medium text-black/60">/ 10.0</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                  <div
+                    className="h-full bg-brand rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, (Number(overallCgpa) || 0) * 10))}%` }}
+                  />
+                </div>
               </div>
 
-              {/* 2. Progress / Completion Liquid Circle */}
-              <div className="flex flex-col items-center text-center">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white overflow-hidden flex items-center justify-center shadow-inner border border-brand/60">
-                  <div
-                    className="absolute bottom-0 left-0 right-0 bg-brand transition-all duration-1000 ease-out z-10"
-                    style={{ height: `${Math.min(92, Math.max(14, (selectedSemester / 8) * 100))}%` }}
-                  >
-                    <div className="absolute -top-[18px] left-0 right-0 h-[20px] overflow-hidden pointer-events-none">
-                      <svg
-                        className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-back opacity-100"
-                        viewBox="0 0 1000 100"
-                        preserveAspectRatio="none"
-                      >
-                        <path d="M0,58 C140,100 310,0 500,58 C690,100 860,0 1000,58 L1000,100 L0,100 Z" />
-                      </svg>
-                      <svg
-                        className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-front opacity-95"
-                        viewBox="0 0 1000 100"
-                        preserveAspectRatio="none"
-                      >
-                        <path d="M0,50 C180,0 320,100 500,50 C680,0 820,100 1000,50 L1000,100 L0,100 Z" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className="relative z-20 flex flex-col items-center justify-center text-black pointer-events-none drop-shadow-xs">
-                    <span className="font-heading font-bold text-lg sm:text-xl tracking-tight text-black leading-none">
-                      {((selectedSemester / 8) * 100).toFixed(1)}%
-                    </span>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-black mt-0.5">
-                      Sem {selectedSemester} / 8
-                    </span>
-                  </div>
+              {/* 2. Progress / Completion */}
+              <div className="rounded-lg border border-black/15 bg-black/[0.02] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-black/65">
+                    Progress
+                  </span>
+                  <span className="text-[11px] font-mono font-bold text-black/70">
+                    Sem {selectedSemester} / 8
+                  </span>
                 </div>
-
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-black mt-2.5">
-                  PROGRESS
-                </span>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-heading font-bold text-2xl text-black">
+                    {((selectedSemester / 8) * 100).toFixed(1)}%
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                  <div
+                    className="h-full bg-brand rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, (selectedSemester / 8) * 100))}%` }}
+                  />
+                </div>
               </div>
 
-              {/* 3. Standing Arrears Liquid Circle */}
-              <div className="flex flex-col items-center text-center">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white overflow-hidden flex items-center justify-center shadow-inner border border-brand/60">
-                  <div
-                    className="absolute bottom-0 left-0 right-0 bg-brand transition-all duration-1000 ease-out z-10"
-                    style={{ height: standingArrearsCount === 0 ? "100%" : `${Math.max(15, 100 - standingArrearsCount * 25)}%` }}
-                  >
-                    {standingArrearsCount > 0 && (
-                      <div className="absolute -top-[18px] left-0 right-0 h-[20px] overflow-hidden pointer-events-none">
-                        <svg
-                          className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-back opacity-100"
-                          viewBox="0 0 1000 100"
-                          preserveAspectRatio="none"
-                        >
-                          <path d="M0,58 C140,100 310,0 500,58 C690,100 860,0 1000,58 L1000,100 L0,100 Z" />
-                        </svg>
-                        <svg
-                          className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-front opacity-95"
-                          viewBox="0 0 1000 100"
-                          preserveAspectRatio="none"
-                        >
-                          <path d="M0,50 C180,0 320,100 500,50 C680,0 820,100 1000,50 L1000,100 L0,100 Z" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="relative z-20 flex flex-col items-center justify-center text-black pointer-events-none drop-shadow-xs">
-                    <span className="font-heading font-bold text-lg sm:text-xl tracking-tight text-black leading-none">
-                      {standingArrearsCount === 0 ? "100%" : `${standingArrearsCount} Arr`}
-                    </span>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-black mt-0.5">
-                      {standingArrearsCount === 0 ? "0 standing" : `${standingArrearsCount} subjects`}
-                    </span>
-                  </div>
+              {/* 3. Standing Arrears */}
+              <div className="rounded-lg border border-black/15 bg-black/[0.02] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-black/65">
+                    Standing Arrears
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-brand/20 text-black border border-brand/50">
+                    {standingArrearsCount === 0 ? "Clear" : `${standingArrearsCount} Pending`}
+                  </span>
                 </div>
-
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-black mt-2.5">
-                  STANDING ARREARS
-                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-heading font-bold text-2xl text-black">
+                    {standingArrearsCount === 0 ? "100%" : `${standingArrearsCount} Arr`}
+                  </span>
+                  <span className="text-xs font-medium text-black/65">
+                    {standingArrearsCount === 0 ? "0 standing" : `${standingArrearsCount} subjects`}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                  <div
+                    className="h-full bg-brand rounded-full transition-all duration-500"
+                    style={{ width: standingArrearsCount === 0 ? "100%" : `${Math.max(15, 100 - standingArrearsCount * 25)}%` }}
+                  />
+                </div>
               </div>
 
-              {/* 4. History of Arrears Liquid Circle */}
-              <div className="flex flex-col items-center text-center">
-                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white overflow-hidden flex items-center justify-center shadow-inner border border-brand/60">
-                  <div
-                    className="absolute bottom-0 left-0 right-0 bg-brand transition-all duration-1000 ease-out z-10"
-                    style={{ height: historyOfArrearsCount === 0 ? "100%" : `${Math.max(15, 100 - historyOfArrearsCount * 20)}%` }}
-                  >
-                    {historyOfArrearsCount > 0 && (
-                      <div className="absolute -top-[18px] left-0 right-0 h-[20px] overflow-hidden pointer-events-none">
-                        <svg
-                          className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-back opacity-100"
-                          viewBox="0 0 1000 100"
-                          preserveAspectRatio="none"
-                        >
-                          <path d="M0,58 C140,100 310,0 500,58 C690,100 860,0 1000,58 L1000,100 L0,100 Z" />
-                        </svg>
-                        <svg
-                          className="absolute bottom-0 left-0 w-[200%] h-full text-brand fill-current animate-wave-front opacity-95"
-                          viewBox="0 0 1000 100"
-                          preserveAspectRatio="none"
-                        >
-                          <path d="M0,50 C180,0 320,100 500,50 C680,0 820,100 1000,50 L1000,100 L0,100 Z" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="relative z-20 flex flex-col items-center justify-center text-black pointer-events-none drop-shadow-xs">
-                    <span className="font-heading font-bold text-lg sm:text-xl tracking-tight text-black leading-none">
-                      {historyOfArrearsCount === 0 ? "0.0%" : `${historyOfArrearsCount}`}
-                    </span>
-                    <span className="text-[10px] sm:text-[11px] font-bold text-black mt-0.5">
-                      {historyOfArrearsCount === 0 ? "0 arrear history" : `${historyOfArrearsCount} cleared`}
-                    </span>
-                  </div>
+              {/* 4. History of Arrears */}
+              <div className="rounded-lg border border-black/15 bg-black/[0.02] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-heading font-bold uppercase tracking-wider text-black/65">
+                    History
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-black/5 text-black border border-black/15">
+                    {historyOfArrearsCount === 0 ? "Clean" : `${historyOfArrearsCount} Cleared`}
+                  </span>
                 </div>
-
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-black mt-2.5">
-                  HISTORY
-                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-heading font-bold text-2xl text-black">
+                    {historyOfArrearsCount === 0 ? "0.0%" : `${historyOfArrearsCount}`}
+                  </span>
+                  <span className="text-xs font-medium text-black/65">
+                    {historyOfArrearsCount === 0 ? "0 arrear history" : `${historyOfArrearsCount} cleared`}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-black/10 overflow-hidden">
+                  <div
+                    className="h-full bg-black rounded-full transition-all duration-500"
+                    style={{ width: historyOfArrearsCount === 0 ? "100%" : `${Math.max(15, 100 - historyOfArrearsCount * 20)}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -627,145 +557,44 @@ export default function StudentAcademicScreen() {
               </span>
             </div>
 
-            {/* Genuine Horizontal Liquid Wave Flow Tracker (Connecting Pipe + Water Filling Circle Nodes) */}
-            <div className="relative py-4 overflow-x-auto">
-              <div className="min-w-[760px] px-4">
-                {/* Continuous Connecting Pipe Line */}
-                <div className="relative flex items-center justify-between">
-                  {/* Background pipe rail */}
-                  <div className="absolute top-[28px] left-[32px] right-[32px] h-[6px] bg-black/5 rounded-full z-0 border border-black/15" />
+            {/* Compact Semester Selector Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {semesterRecords.map((s) => {
+                const isSelected = selectedSemester === s.sem;
+                const isCleared = s.status === "Cleared" || (s.gpa !== null && s.gpa > 0);
+                const isInProgress = s.status === "In Progress" || (!isCleared && s.subjects && s.subjects.length > 0);
+                const isArrear = s.status === "Arrear" || s.subjects.some((sub) => sub.status === "Arrear");
 
-                  {/* Filled Liquid Water Pipeline connecting cleared/active semesters */}
-                  <div
-                    className="absolute top-[28px] left-[32px] h-[6px] bg-brand rounded-full z-0 transition-all duration-700 ease-out"
-                    style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          ((Math.max(0, semesterRecords.findLastIndex((r) => r.status === "Cleared" || r.status === "In Progress" || (r.subjects && r.subjects.length > 0)))) /
-                            (semesterRecords.length - 1)) *
-                          100
-                        )
-                      )}%`,
-                    }}
-                  />
-
-                  {/* 8 Connected Liquid Water Filling Circles */}
-                  {semesterRecords.map((s, idx) => {
-                    const isSelected = selectedSemester === s.sem;
-                    const isCleared = s.status === "Cleared" || (s.gpa !== null && s.gpa > 0);
-                    const isInProgress = s.status === "In Progress" || (!isCleared && s.subjects && s.subjects.length > 0);
-                    const isArrear = s.status === "Arrear" || s.subjects.some((sub) => sub.status === "Arrear");
-
-                    // Compute individual circle water filling level
-                    const waterHeightPercent = isCleared
-                      ? Math.min(100, Math.max(30, ((s.gpa || 8.0) / 10) * 100))
-                      : isInProgress
-                        ? 50
-                        : isArrear
-                          ? 25
-                          : 0;
-
-                    return (
-                      <button
-                        key={s.sem}
-                        type="button"
-                        onClick={() => setSelectedSemester(s.sem)}
-                        className="group flex flex-col items-center text-center cursor-pointer relative z-10 transition-transform focus:outline-none"
-                      >
-                        {/* Circular Liquid Wave Water Sphere */}
-                        <div
-                          className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden flex items-center justify-center transition-all duration-300 ${isSelected
-                            ? "ring-4 ring-brand/40 shadow-sm scale-105 border-2 border-brand bg-white"
-                            : "border-2 border-black/15 bg-white hover:border-brand/60"
-                            }`}
-                        >
-                          {/* Inner Animated Water Body */}
-                          {waterHeightPercent > 0 && (
-                            <div
-                              className={`absolute bottom-0 left-0 right-0 transition-all duration-1000 ease-out z-10 ${isArrear
-                                ? "bg-black"
-                                : isCleared
-                                  ? "bg-black"
-                                  : "bg-brand"
-                                }`}
-                              style={{ height: `${waterHeightPercent}%` }}
-                            >
-                              {/* Undulating back wave */}
-                              <svg
-                                className="absolute -top-2.5 left-0 w-[200%] h-3 text-white/50 fill-current animate-wave-back"
-                                viewBox="0 0 1000 100"
-                                preserveAspectRatio="none"
-                              >
-                                <path d="M0,50 C150,90 350,10 500,50 C650,90 850,10 1000,50 L1000,100 L0,100 Z" />
-                              </svg>
-
-                              {/* Undulating front wave */}
-                              <svg
-                                className={`absolute -top-2 left-0 w-[200%] h-2.5 fill-current animate-wave-front ${isArrear ? "text-black/65" : isCleared ? "text-black/65" : "text-brand"
-                                  }`}
-                                viewBox="0 0 1000 100"
-                                preserveAspectRatio="none"
-                              >
-                                <path d="M0,50 C200,10 300,90 500,50 C700,10 800,90 1000,50 L1000,100 L0,100 Z" />
-                              </svg>
-                            </div>
-                          )}
-
-                          {/* Center Node Text / Icon */}
-                          <div className="relative z-20 flex flex-col items-center justify-center pointer-events-none drop-shadow-xs">
-                            {isCleared ? (
-                              <>
-                                <span className="font-heading font-bold text-xs text-white leading-none">
-                                  {s.gpa ? `${s.gpa}` : <CheckIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden={false} role="img" aria-label="Verified" />}
-                                </span>
-                                <span className="text-[10px] font-bold text-white/90 mt-0.5">GPA</span>
-                              </>
-                            ) : isInProgress ? (
-                              <>
-                                <span className="font-heading font-bold text-xs text-black leading-none">
-                                  {s.sem}
-                                </span>
-                                <span className="text-[10px] font-bold text-black mt-0.5">Live</span>
-                              </>
-                            ) : isArrear ? (
-                              <span className="font-heading font-bold text-[11px] text-white">Arr</span>
-                            ) : (
-                              <span className="font-mono font-bold text-xs text-black/65">
-                                {s.sem}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Node Label Below Circle */}
-                        <div className="mt-2.5 flex flex-col items-center">
-                          <span
-                            className={`text-xs font-heading font-bold tracking-tight ${isSelected ? "text-black" : "text-black group-hover:text-black"
-                              }`}
-                          >
-                            Sem {s.sem}
-                          </span>
-
-                          <span
-                            className={`text-[10px] font-bold mt-0.5 ${isCleared
-                              ? "text-black"
-                              : isArrear
-                                ? "text-black"
-                                : isInProgress
-                                  ? "text-black"
-                                  : "text-black/65"
-                              }`}
-                          >
-                            {isCleared ? "Completed" : isInProgress ? "Active" : isArrear ? "Arrear" : "Upcoming"}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                return (
+                  <button
+                    key={s.sem}
+                    type="button"
+                    onClick={() => setSelectedSemester(s.sem)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-heading font-bold border transition cursor-pointer ${
+                      isSelected
+                        ? "bg-brand text-black border-brand shadow-xs"
+                        : isInProgress
+                          ? "bg-brand/15 text-black border-brand/60 hover:bg-brand/25"
+                          : "bg-black/[0.03] text-black/75 border-black/15 hover:bg-black/5 hover:text-black"
+                    }`}
+                  >
+                    <span>Sem {s.sem}</span>
+                    {isCleared && s.gpa ? (
+                      <span className="text-[10px] font-mono bg-black/10 px-1.5 py-0.5 rounded">
+                        {s.gpa}
+                      </span>
+                    ) : isInProgress ? (
+                      <span className="text-[10px] uppercase tracking-wider bg-black text-brand px-1.5 py-0.5 rounded">
+                        Live
+                      </span>
+                    ) : isArrear ? (
+                      <span className="text-[10px] uppercase tracking-wider bg-black/15 text-black px-1.5 py-0.5 rounded">
+                        Arr
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
 
             {/* ================= SUBJECTS MARKS BREAKDOWN TABLE ================= */}
@@ -900,7 +729,7 @@ export default function StudentAcademicScreen() {
       {showMarkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
-            
+
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <div>
@@ -958,11 +787,10 @@ export default function StudentAcademicScreen() {
                     <button
                       type="button"
                       onClick={() => setSelectedExamType("CAT 1")}
-                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${
-                        selectedExamType === "CAT 1"
-                          ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
-                          : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
-                      }`}
+                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${selectedExamType === "CAT 1"
+                        ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
+                        : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-heading font-bold text-sm text-black">
@@ -981,11 +809,10 @@ export default function StudentAcademicScreen() {
                     <button
                       type="button"
                       onClick={() => setSelectedExamType("CAT 2")}
-                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${
-                        selectedExamType === "CAT 2"
-                          ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
-                          : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
-                      }`}
+                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${selectedExamType === "CAT 2"
+                        ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
+                        : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-heading font-bold text-sm text-black">
@@ -1004,11 +831,10 @@ export default function StudentAcademicScreen() {
                     <button
                       type="button"
                       onClick={() => setSelectedExamType("CAT 3")}
-                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${
-                        selectedExamType === "CAT 3"
-                          ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
-                          : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
-                      }`}
+                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${selectedExamType === "CAT 3"
+                        ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
+                        : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-heading font-bold text-sm text-black">
@@ -1027,11 +853,10 @@ export default function StudentAcademicScreen() {
                     <button
                       type="button"
                       onClick={() => setSelectedExamType("Semester Exam")}
-                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${
-                        selectedExamType === "Semester Exam"
-                          ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
-                          : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
-                      }`}
+                      className={`p-4 rounded-lg border text-left transition cursor-pointer flex flex-col justify-between ${selectedExamType === "Semester Exam"
+                        ? "border-brand bg-brand/15 ring-2 ring-brand/40 "
+                        : "border-black/15 bg-white hover:border-brand/60 hover:bg-black/5"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-heading font-bold text-sm text-black">
@@ -1075,22 +900,20 @@ export default function StudentAcademicScreen() {
                   <button
                     type="button"
                     onClick={() => setEntryModeTab("manual")}
-                    className={`flex-1 py-2 text-center rounded-md font-heading font-bold text-xs transition cursor-pointer ${
-                      entryModeTab === "manual"
-                        ? "bg-white text-black border border-black/15"
-                        : "text-black hover:text-black"
-                    }`}
+                    className={`flex-1 py-2 text-center rounded-md font-heading font-bold text-xs transition cursor-pointer ${entryModeTab === "manual"
+                      ? "bg-white text-black border border-black/15"
+                      : "text-black hover:text-black"
+                      }`}
                   >
                     Enter Manually
                   </button>
                   <button
                     type="button"
                     onClick={() => setEntryModeTab("upload")}
-                    className={`flex-1 py-2 text-center rounded-md font-heading font-bold text-xs transition cursor-pointer ${
-                      entryModeTab === "upload"
-                        ? "bg-white text-black border border-black/15"
-                        : "text-black hover:text-black"
-                    }`}
+                    className={`flex-1 py-2 text-center rounded-md font-heading font-bold text-xs transition cursor-pointer ${entryModeTab === "upload"
+                      ? "bg-white text-black border border-black/15"
+                      : "text-black hover:text-black"
+                      }`}
                   >
                     Upload Marksheet (PDF / Image)
                   </button>

@@ -1096,54 +1096,6 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
             </div>
           )}
 
-          {/* Admin Physical Volunteer Requests for this Member's District */}
-          {!selectedAssignedApplication && districtRequests.filter((r) => r.status === "pending").length > 0 && (
-            <div className="space-y-3">
-              {districtRequests
-                .filter((r) => r.status === "pending")
-                .map((reqItem) => (
-                  <div
-                    key={reqItem.id}
-                    className="p-4 sm:p-5 rounded-xl bg-brand/15 border-2 border-brand flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-heading font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand text-black">
-                          Physical Verification Request
-                        </span>
-                        <span className="text-xs font-heading font-bold text-black">
-                          District: {reqItem.district}
-                          {reqItem.applicantVillage ? ` (${reqItem.applicantVillage})` : ""}
-                        </span>
-                      </div>
-                      <p className="text-xs text-black/80 font-medium">
-                        {reqItem.message ||
-                          `Admin is requesting a physical verification volunteer in ${reqItem.district}.`}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={respondingRequestId === reqItem.id}
-                        onClick={() => handleRespondToDistrictRequest(reqItem, "decline")}
-                        className="px-3.5 py-2 rounded-md border border-black/20 bg-white hover:bg-black/5 text-xs font-heading font-bold text-black transition cursor-pointer disabled:opacity-50"
-                      >
-                        Decline
-                      </button>
-                      <button
-                        type="button"
-                        disabled={respondingRequestId === reqItem.id}
-                        onClick={() => handleRespondToDistrictRequest(reqItem, "accept")}
-                        className="px-4 py-2 rounded-md bg-brand hover:brightness-95 border border-brand text-xs font-heading font-bold text-black transition cursor-pointer disabled:opacity-50"
-                      >
-                        {respondingRequestId === reqItem.id ? "Saving..." : "Accept & Volunteer"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          )}
-
           {/* ========================================================================= */}
           {/* CASE A: FULL PAGE APPLICATION DOCUMENT VIEW (MATCHING ADMIN SIDE UI EXACTLY) */}
           {/* ========================================================================= */}

@@ -15,8 +15,11 @@ export function eventBannerUrl(value = ""): string {
 }
 
 export function applicationDocumentUrl(value: string): string {
-  const key = value.match(/(?:^\/?|\/admin\/media\/|\.amazonaws\.com\/)(applications\/[^?#]+)(?:[?#].*)?$/i)?.[1];
-  return key ? API_BASE_URL + "/admin/media/" + key : value;
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("data:")) return trimmed;
+  const key = trimmed.match(/(?:^\/?|\/admin\/media\/|\.amazonaws\.com\/)((?:applications|admission_documents|physical_verification)\/[^?#]+)(?:[?#].*)?$/i)?.[1];
+  return key ? `${API_BASE_URL}/admin/media/${key}` : trimmed;
 }
 
 export function getPhysicalPhotoUrl(value: string = ""): string {

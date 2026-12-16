@@ -58,5 +58,31 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
-  :is(.animate-pulse, .animate-bounce, .animate-in) { animation: none; }
+  :is(.animate-pulse, .animate-bounce, .animate-in, .animate-wave-front, .animate-wave-back) { animation: none; }
+}
+
+@keyframes wave-front {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes wave-back {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-wave-front {
+  animation: wave-front 3s linear infinite;
+}
+
+.animate-wave-back {
+  animation: wave-back 4.5s linear infinite;
 }

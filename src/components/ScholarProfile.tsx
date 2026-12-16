@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowTopRightOnSquareIcon, DocumentTextIcon, PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { apiClient } from "../lib/api";
+import { apiClient, getStoredUser, saveUser } from "../lib/api";
 
 type Sibling = Record<string, string | number>;
 type EditValue = string | boolean | Sibling[];
@@ -58,7 +58,17 @@ export default function ScholarProfile({ endpoint }: { endpoint: string }) {
     setSavedSection(null);
     setMessage("");
     apiClient.get(endpoint).then(({ data }) => {
-      if (active) setProfile(data.data);
+      if (!active) return;
+      setProfile(data.data);
+      if (endpoint === "/auth/scholar-profile" && data?.data?.values) {
+        try {
+          const stored = getStoredUser();
+          const email = String(data.data.values.email || stored?.email || "").trim().toLowerCase();
+          const cacheKey = email ? `maatram_scholar_profile_cache_${email}` : "maatram_scholar_profile_cache";
+          localStorage.setItem(cacheKey, JSON.stringify(data.data.values));
+          if (stored) saveUser({ ...stored, ...data.data.values });
+        } catch {}
+      }
     }).catch(() => { if (active) setMessage("Could not load the student profile. Reopen the profile to retry."); });
     return () => { active = false; };
   }, [endpoint]);
