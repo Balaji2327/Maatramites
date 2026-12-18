@@ -24,6 +24,7 @@ export type StudentNavTab =
   | "academic"
   | "posts"
   | "volunteer"
+  | "anchor"
   | "settings"
   | "network";
 
@@ -84,6 +85,8 @@ export default function StudentSidebar({
       ? "settings"
       : pathname?.includes("/volunteer")
       ? "volunteer"
+      : pathname?.includes("/anchor")
+      ? "anchor"
       : pathname?.includes("/events")
       ? "events"
       : pathname?.includes("/academic")
@@ -168,6 +171,12 @@ export default function StudentSidebar({
       label: "Volunteer",
       href: "/alumni/volunteer",
       icon: UserGroupIcon,
+    },
+    {
+      id: "anchor" as StudentNavTab,
+      label: "Anchor",
+      href: "/alumni/anchor",
+      icon: AcademicCapIcon,
     },
   ];
 

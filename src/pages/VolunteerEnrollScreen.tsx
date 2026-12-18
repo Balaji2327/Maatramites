@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { preload } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -421,6 +421,21 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
   };
 
   // Check volunteer status on load
+  useLayoutEffect(() => {
+    try {
+      const storedUser = getStoredUser();
+      const cleanEmail = String(storedUser?.email || "").trim().toLowerCase();
+      if (!cleanEmail) return;
+      const localVol = localStorage.getItem(`maatram_volunteer_${cleanEmail}`);
+      if (localVol) {
+        const parsed = JSON.parse(localVol);
+        setIsRegisteredVolunteer(true);
+        setVolunteerData(parsed);
+        setIsLoadingVolunteerState(false);
+      }
+    } catch {}
+  }, []);
+
   useEffect(() => {
     localStorage.removeItem("maatram_volunteer_student");
     localStorage.removeItem("maatram_volunteer_alumni");
@@ -2132,7 +2147,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
               {/* CENTER OF THE PAGE: REGISTER VOLUNTEER CARD */}
               <div className="flex-1 flex items-center justify-center py-8">
                 <div className="w-full max-w-3xl">
-                  {!isRegisteredVolunteer ? (
+                  {isLoadingVolunteerState ? null : !isRegisteredVolunteer ? (
                     <div className="bg-brand/10 rounded-xl border-2 border-brand/60 p-8 text-center space-y-5">
                       <div className="space-y-2 max-w-lg mx-auto">
                         <span className="text-[10px] font-heading font-bold uppercase tracking-wider px-3 py-1 rounded-md bg-brand/15 text-black border border-brand/60">

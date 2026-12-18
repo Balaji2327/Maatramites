@@ -304,6 +304,45 @@ export const studentApi = {
 
   saveAcademicRecords: (email: string, payload: { records: any[]; cgpa?: string }) =>
     callApi(() => apiClient.post("/auth/scholar-academics", payload)),
+
+  // Alumni Anchor & College Mentorship
+  registerAsAnchor: (payload: {
+    alumni_name: string;
+    alumni_email?: string;
+    alumni_phone?: string;
+    alumni_batch?: string;
+    alumni_company?: string;
+    preferred_college?: string;
+    motivation?: string;
+  }) => callApi(() => apiClient.post("/admin/anchors/register", payload)),
+
+  getMyAnchorWorkspace: () => callApi(() => apiClient.get("/admin/anchors/me")),
+
+  createAnchorGroup: (payload: { group_name: string; students: any[] }) =>
+    callApi(() => apiClient.post("/admin/anchors/groups", payload)),
+
+  generateAnchorMeetLink: (payload: {
+    group_id?: string;
+    title?: string;
+    start_at?: string;
+    end_at?: string;
+  }) => callApi(() => apiClient.post("/admin/anchors/meets/generate-link", payload)),
+
+  createAnchorMeet: (payload: {
+    group_id: string;
+    title: string;
+    meet_month?: string;
+    start_at: string;
+    end_at: string;
+    meet_link?: string;
+  }) => callApi(() => apiClient.post("/admin/anchors/meets", payload)),
+
+  submitAnchorMeetDiscussion: (meetId: string, discussion_notes: string) =>
+    callApi(() =>
+      apiClient.patch(`/admin/anchors/meets/${encodeURIComponent(meetId)}/discussion`, { discussion_notes })
+    ),
+
+  getStudentAnchorMeets: () => callApi(() => apiClient.get("/admin/anchors/student-meets")),
 };
 
 export const getAcademicRecords = (email: string) =>

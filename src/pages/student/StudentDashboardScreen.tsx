@@ -17,6 +17,7 @@ import {
   ClockIcon,
   BuildingLibraryIcon,
   UserIcon,
+  VideoCameraIcon,
 } from "@heroicons/react/24/outline";
 import StudentSidebar from "../../components/StudentSidebar";
 import { studentApi, getStoredUser, saveUser, postMediaUrl, eventBannerUrl, applicationDocumentUrl } from "../../lib/api";
@@ -27,6 +28,8 @@ export default function StudentDashboardScreen() {
   const [assignedApplicants, setAssignedApplicants] = useState<any[]>([]);
   const [recentEvents, setRecentEvents] = useState<any[]>([]);
   const [recentPosts, setRecentPosts] = useState<any[]>([]);
+  const [anchorGroups, setAnchorGroups] = useState<any[]>([]);
+  const [anchorMeets, setAnchorMeets] = useState<any[]>([]);
   const [selectedApplicant, setSelectedApplicant] = useState<any | null>(null);
   const [volunteerNote, setVolunteerNote] = useState("");
   const [isSavingNote, setIsSavingNote] = useState(false);
@@ -142,6 +145,16 @@ export default function StudentDashboardScreen() {
           try {
             sessionStorage.setItem("maatram_student_posts_cache", JSON.stringify(posts));
           } catch {}
+        }
+      })
+      .catch(() => {});
+
+    studentApi
+      .getStudentAnchorMeets()
+      .then((res) => {
+        if (res.success && res.data) {
+          setAnchorGroups(res.data.groups || []);
+          setAnchorMeets(res.data.meets || []);
         }
       })
       .catch(() => {});
@@ -274,6 +287,74 @@ export default function StudentDashboardScreen() {
               <CheckCircleIcon className="w-4 h-4 text-black" />
               <span>{saveSuccessMessage}</span>
             </div>
+          )}
+
+          {/* ANCHOR MENTORSHIP GROUPS & MONTHLY MEETS */}
+          {(anchorGroups.length > 0 || anchorMeets.length > 0) && (
+            <section className="bg-white border border-black/15 rounded-xl p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/15">
+                <div className="flex items-center gap-2">
+                  <VideoCameraIcon className="w-5 h-5 text-brand shrink-0" />
+                  <h2 className="font-heading font-bold text-base text-black">
+                    Anchor Mentorship & Monthly Meets
+                  </h2>
+                </div>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-brand/15 border border-brand/60 text-black">
+                  {anchorGroups.length} Group{anchorGroups.length === 1 ? "" : "s"}
+                </span>
+              </div>
+
+              {anchorMeets.length === 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {anchorGroups.map((grp) => (
+                    <div key={grp.id} className="p-4 rounded-lg border border-black/15 bg-black/[0.02] space-y-1">
+                      <p className="font-heading font-bold text-sm text-black">{grp.group_name}</p>
+                      <p className="text-xs text-black/65">
+                        Anchor: <strong className="text-black">{grp.anchor_name}</strong> • {grp.college_name}
+                      </p>
+                      <p className="text-[11px] text-black/55 pt-1">No monthly meet link posted yet.</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {anchorMeets.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-4 rounded-lg border border-black/15 bg-black/[0.02] flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded bg-brand text-black text-[10px] font-heading font-bold uppercase">
+                            {m.group_name || "Anchor Group"}
+                          </span>
+                          {m.meet_month && (
+                            <span className="text-[11px] font-mono text-black/65">{m.meet_month}</span>
+                          )}
+                        </div>
+                        <h3 className="font-heading font-bold text-sm text-black pt-1">{m.title}</h3>
+                        <p className="text-xs text-black/65">
+                          Anchor: <strong className="text-black">{m.anchor_name}</strong>
+                        </p>
+                        <p className="text-[11px] text-black/65">
+                          {new Date(m.start_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} –{" "}
+                          {new Date(m.end_at).toLocaleTimeString("en-IN", { timeStyle: "short" })}
+                        </p>
+                      </div>
+                      <a
+                        href={m.meet_link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-black text-brand text-xs font-heading font-bold hover:bg-black/90 transition"
+                      >
+                        <VideoCameraIcon className="w-4 h-4" />
+                        <span>Join Google Meet</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
 
           {/* 3. VOLUNTEER VERIFICATION QUEUE (Shown when student has assigned tasks) */}
