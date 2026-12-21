@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/admin/dashboard", permanent: false },
+      { source: "/admin/login", destination: "/login", permanent: false },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -12,6 +18,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      { protocol: "https", hostname: "**.amazonaws.com" },
       {
         protocol: "https",
         hostname: "images.unsplash.com",

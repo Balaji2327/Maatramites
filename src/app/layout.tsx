@@ -25,9 +25,9 @@ const jetBrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   icons: { icon: "/title.png" },
-  title: "Maatram Student & Alumni Platform",
+  title: "Maatram Foundation Portal",
   description:
-    "Empowering Scholars & Alumni. Connect, volunteer, track academic performance, and stay updated with Maatram Foundation.",
+    "Sign in as a student, alumnus or administrator.",
 };
 
 export default function RootLayout({

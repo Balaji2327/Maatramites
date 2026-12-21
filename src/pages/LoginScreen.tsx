@@ -14,6 +14,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { setAuthToken, saveUser, setActiveRole, clearAuthToken, studentApi } from "../lib/api";
 
+import { clearAdminToken, setAdminToken, saveAdminUser } from "@/management/lib/api";
+
 export default function LoginScreen() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
@@ -36,6 +38,7 @@ export default function LoginScreen() {
     setErrorMessage("");
     setInfoMessage("");
     clearAuthToken();
+    clearAdminToken();
   }, []);
 
   const handleOtpChange = (index: number, value: string) => {
@@ -92,8 +95,7 @@ export default function LoginScreen() {
     const cleanInput = identifier.trim().toLowerCase();
 
     try {
-      // 1. Authenticate against Backend /auth/login (Supabase Auth)
-      const res = await studentApi.login({
+      const res = await studentApi.portalLogin({
         email: cleanInput,
         password: password.trim(),
         otp: requires2FA ? enteredOtp : undefined,
@@ -116,7 +118,15 @@ export default function LoginScreen() {
         return;
       }
 
-      if (res.success && res.user && res.memberRole && res.session?.access_token) {
+      if (res.success && res.user && res.adminToken) {
+        setAdminToken(res.adminToken);
+        saveAdminUser(res.user);
+        const target = new URLSearchParams(window.location.search).get("applicantId");
+        window.location.replace(target ? "/admin/applications?applicantId=" + encodeURIComponent(target) : "/admin/dashboard");
+        return;
+      }
+
+      if (res.success && res.user && (res.memberRole === "student" || res.memberRole === "alumni") && res.session?.access_token) {
         const u = res.user;
         const meta = u.user_metadata || {};
         const isAlumni = res.memberRole === "alumni";
@@ -180,10 +190,10 @@ export default function LoginScreen() {
           <Link href="/" className="font-heading text-sm font-bold tracking-wide text-black">Maatram Foundation</Link>
         </header>
         <h1 className="font-heading font-bold text-2xl sm:text-3xl text-black tracking-tight text-left">
-          Student & Alumni Sign In
+          Portal Sign In
         </h1>
         <p className="font-primary text-xs sm:text-sm text-black leading-relaxed mt-2 text-left">
-          Maatram students and alumni can sign in with their existing credentials.
+          Maatram students, alumni and administrators can sign in with their existing credentials.
         </p>
 
         {/* Info & Error Messages */}
@@ -205,7 +215,7 @@ export default function LoginScreen() {
               {/* User Identifier (Email / Roll No / Mobile) */}
               <div>
                 <label className="block text-xs font-heading font-bold text-black tracking-wide">
-                  Registered email or application ID
+                  Email ID
                 </label>
                 <div className="relative mt-1.5">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
@@ -218,7 +228,7 @@ export default function LoginScreen() {
                     onChange={(e) => setIdentifier(e.target.value)}
                     required
                     autoComplete="off"
-                    placeholder="Email or application ID"
+                    placeholder="Email ID"
                     className="w-full bg-black/5 border border-black/15 rounded-md pl-10 pr-4 py-3 text-black placeholder-black/65 text-xs sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
                   />
                 </div>

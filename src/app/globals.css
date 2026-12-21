@@ -86,3 +86,11 @@ body {
 .animate-wave-back {
   animation: wave-back 4.5s linear infinite;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

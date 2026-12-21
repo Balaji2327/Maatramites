@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import PageLoader from "./PageLoader";
+import { getAdminToken } from "@/management/lib/api";
 import { getAuthToken, studentApi, clearAuthToken, setActiveRole } from "../lib/api";
 
 export default function MemberSession({ children, requiredRole }: { children: ReactNode; requiredRole?: "student" | "alumni" }) {
@@ -9,6 +10,10 @@ export default function MemberSession({ children, requiredRole }: { children: Re
   useEffect(() => {
     let active = true;
     async function verify() {
+      if (getAdminToken()) {
+        window.location.replace("/admin/dashboard");
+        return;
+      }
       const result = getAuthToken() && await studentApi.memberSession();
       if (!active) return;
       if (result && result.success && (result.memberRole === "student" || result.memberRole === "alumni")) {

@@ -153,6 +153,9 @@ async function callApi<T = any>(
 
 // Student & Alumni API service definitions
 export const studentApi = {
+  portalLogin: (credentials: { email: string; password: string; otp?: string }) =>
+    callApi(() => apiClient.post("/auth/portal-login", credentials)),
+
   // Auth
   login: (credentials: { email?: string; phone?: string; password?: string; rollNumber?: string; otp?: string }) =>
     callApi(() => apiClient.post("/auth/member-login", credentials)),
