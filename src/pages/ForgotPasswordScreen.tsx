@@ -2,15 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import PortalAuthLayout from "../components/PortalAuthLayout";
 import { useRouter } from "next/navigation";
 import {
   AtSymbolIcon,
   LockClosedIcon,
   ArrowRightIcon,
   ArrowLeftIcon,
-  CheckCircleIcon,
-  KeyIcon,
   EyeIcon,
   EyeSlashIcon,
 } from "@heroicons/react/24/outline";
@@ -32,7 +30,7 @@ export default function ForgotPasswordScreen() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [infoMessage, setInfoMessage] = useState("");
+  const [codeResent, setCodeResent] = useState(false);
 
   const otpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
@@ -40,7 +38,7 @@ export default function ForgotPasswordScreen() {
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
-    setInfoMessage("");
+    setCodeResent(false);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes("@") || !cleanEmail.includes(".")) {
@@ -52,8 +50,9 @@ export default function ForgotPasswordScreen() {
     try {
       const res = await studentApi.forgotPasswordSendOtp({ email: cleanEmail });
       if (res.success) {
+        setCodeResent(step === "reset");
+        setOtp(["", "", "", "", "", ""]);
         setStep("reset");
-        setInfoMessage(res.message || `A 6-digit verification code has been sent to ${cleanEmail}.`);
         setTimeout(() => {
           otpInputRefs.current[0]?.focus();
         }, 150);
@@ -105,7 +104,6 @@ export default function ForgotPasswordScreen() {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
-    setInfoMessage("");
 
     const enteredOtp = otp.join("").trim();
     if (enteredOtp.length !== 6) {
@@ -145,230 +143,202 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-white text-black flex items-center justify-center p-4 sm:p-6 lg:p-8 font-primary selection:bg-brand selection:text-black relative overflow-hidden">
-      {/* Ambient background glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-brand/15 rounded-full blur-[140px] pointer-events-none" />
-
-      {/* Main Card */}
-      <div className="w-full max-w-lg bg-white border border-black/15 rounded-xl p-6 sm:p-8 md:p-10 shadow-sm relative z-10 transition-all duration-300">
-        {/* Brand Logo */}
-        <div className="flex flex-col items-center justify-center mb-4">
-          <Link href="/login" className="group transition-transform cursor-pointer focus:outline-none" title="Maatram Foundation">
-            <Image
-              src="/assets/images/logo.png"
-              alt="Maatram Foundation"
-              width={160}
-              height={80}
-              priority
-              className="h-14 w-auto object-contain transition-opacity group-hover:opacity-90"
-            />
-          </Link>
+    <PortalAuthLayout
+      heading="Account recovery"
+      description="Use your registered email to reset your Maatram portal password."
+    >
+      <h1 id="auth-title" className="text-3xl font-bold tracking-tight sm:text-4xl">
+        {step === "email" ? "Forgot password?" : step === "reset" ? "Reset password" : "Password updated"}
+      </h1>
+      <p role="status" className="mt-3 text-sm leading-relaxed text-black/75 [overflow-wrap:anywhere]">
+        {step === "email" && "Enter your email ID to receive a six-digit verification code."}
+        {step === "reset" && (codeResent
+          ? `We sent a new code to ${email.trim()}. Enter it below.`
+          : `Enter the code sent to ${email.trim()} and choose a new password.`)}
+        {step === "success" && "You can now sign in with your new password."}
+      </p>
+      {errorMessage && (
+        <div role="alert" className="mt-4 p-3 bg-brand/15 border border-brand/60 rounded-md text-center text-xs text-black font-medium animate-in fade-in">
+          {errorMessage}
         </div>
+      )}
 
-        {/* Step Indicator Header */}
-        <div className="text-center">
-          <h1 className="font-heading font-bold text-2xl sm:text-3xl text-black tracking-tight">
-            {step === "email" && "Reset Your Password"}
-            {step === "reset" && "Verify & Set New Password"}
-            {step === "success" && "Password Reset Complete!"}
-          </h1>
-
-          <p className="font-primary text-xs sm:text-sm text-black leading-relaxed mt-1.5">
-            {step === "email" && "Enter your registered email address to receive a 6-digit verification code."}
-            {step === "reset" && `Enter the 6-digit code sent to ${email} and choose your new password.`}
-            {step === "success" && "Your password has been securely updated in the database. You can now sign in."}
-          </p>
-        </div>
-
-        {/* Notifications */}
-        {infoMessage && !errorMessage && (
-          <div className="mt-4 p-3 bg-brand/15 border border-brand/60 rounded-md text-center text-xs text-black font-medium animate-in fade-in">
-            {infoMessage}
+      {/* STEP 1: Enter Registered Email */}
+      {step === "email" && (
+        <form onSubmit={handleRequestOtp} className="mt-6 space-y-4" autoComplete="off">
+          <div>
+            <label htmlFor="email" className="block text-sm font-semibold">
+              Email ID
+            </label>
+            <div className="relative mt-1.5">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <AtSymbolIcon className="w-4 h-4 text-black/65" />
+              </div>
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+                placeholder="Email ID"
+                className="w-full bg-white border border-black/25 rounded-lg pl-10 pr-4 py-3.5 text-black placeholder-black/50 text-base sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
+              />
+            </div>
           </div>
-        )}
-        {errorMessage && (
-          <div className="mt-4 p-3 bg-brand/15 border border-brand/60 rounded-md text-center text-xs text-black font-medium animate-in fade-in">
-            {errorMessage}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer mt-5 border border-brand disabled:opacity-70"
+          >
+            <span>{isLoading ? "Sending Verification Code..." : "Send Verification Code"}</span>
+            <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          </button>
+
+          <div className="text-center pt-3">
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+            >
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
+              <span>Back to Sign In</span>
+            </Link>
           </div>
-        )}
+        </form>
+      )}
 
-        {/* STEP 1: Enter Registered Email */}
-        {step === "email" && (
-          <form onSubmit={handleRequestOtp} className="mt-6 space-y-4" autoComplete="off">
-            <div>
-              <label className="block text-xs font-heading font-bold text-black tracking-wide">
-                Registered Email Address
-              </label>
-              <div className="relative mt-1.5">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <AtSymbolIcon className="w-4 h-4 text-black/65" />
-                </div>
+      {/* STEP 2: Enter OTP & New Password */}
+      {step === "reset" && (
+        <form onSubmit={handleResetPassword} className="mt-6 space-y-4" autoComplete="off">
+          {/* 6-digit OTP Inputs */}
+          <div>
+            <label className="block text-sm font-semibold text-center mb-2">
+              6-Digit Verification Code
+            </label>
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              {otp.map((digit, idx) => (
                 <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoFocus
-                  placeholder="student@maatram.com or alumni@maatram.com"
-                  className="w-full bg-black/5 border border-black/15 rounded-md pl-10 pr-4 py-3 text-black placeholder-black/65 text-xs sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
+                  key={idx}
+                  aria-label={`Digit ${idx + 1}`}
+                  ref={(el) => {
+                    otpInputRefs.current[idx] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                  className={`min-w-0 flex-1 h-12 sm:h-14 text-center font-heading font-bold text-xl sm:text-2xl rounded-md border-2 transition-all outline-none ${
+                    digit
+                      ? "border-brand bg-brand/15 text-black "
+                      : "border-black/15 bg-black/5 text-black focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/20"
+                  }`}
                 />
+              ))}
+            </div>
+          </div>
+
+          {/* New Password */}
+          <div>
+            <label htmlFor="newPassword" className="block text-sm font-semibold">
+              New Password
+            </label>
+            <div className="relative mt-1">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <LockClosedIcon className="w-4 h-4 text-black/65" />
               </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-md flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer mt-5 border border-brand disabled:opacity-70"
-            >
-              <span>{isLoading ? "Sending Verification Code..." : "Send Verification Code"}</span>
-              <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
-            </button>
-
-            <div className="text-center pt-3">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-black hover:text-black transition"
-              >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-                <span>Back to Sign In</span>
-              </Link>
-            </div>
-          </form>
-        )}
-
-        {/* STEP 2: Enter OTP & New Password */}
-        {step === "reset" && (
-          <form onSubmit={handleResetPassword} className="mt-6 space-y-4" autoComplete="off">
-            {/* 6-digit OTP Inputs */}
-            <div>
-              <label className="block text-xs font-heading font-bold text-black tracking-wide text-center mb-2">
-                6-Digit Verification Code
-              </label>
-              <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-                {otp.map((digit, idx) => (
-                  <input
-                    key={idx}
-                    ref={(el) => {
-                      otpInputRefs.current[idx] = el;
-                    }}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleOtpChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                    className={`w-11 h-13 sm:w-12 sm:h-14 text-center font-heading font-bold text-xl sm:text-2xl rounded-md border-2 transition-all outline-none ${
-                      digit
-                        ? "border-brand bg-brand/15 text-black "
-                        : "border-black/15 bg-black/5 text-black focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/20"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* New Password */}
-            <div>
-              <label className="block text-xs font-heading font-bold text-black tracking-wide">
-                New Password
-              </label>
-              <div className="relative mt-1">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <LockClosedIcon className="w-4 h-4 text-black/65" />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  placeholder="At least 6 characters"
-                  className="w-full bg-black/5 border border-black/15 rounded-md pl-10 pr-10 py-3 text-black placeholder-black/65 text-xs sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-black/65 hover:text-black cursor-pointer"
-                >
-                  {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label className="block text-xs font-heading font-bold text-black tracking-wide">
-                Confirm New Password
-              </label>
-              <div className="relative mt-1">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <LockClosedIcon className="w-4 h-4 text-black/65" />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  placeholder="Re-enter new password"
-                  className="w-full bg-black/5 border border-black/15 rounded-md pl-10 pr-4 py-3 text-black placeholder-black/65 text-xs sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-md flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer mt-5 border border-brand disabled:opacity-70"
-            >
-              <span>{isLoading ? "Saving to Database..." : "Save New Password"}</span>
-              <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
-            </button>
-
-            <div className="flex items-center justify-between pt-2">
+              <input
+                type={showPassword ? "text" : "password"}
+                id="newPassword"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                placeholder="At least 6 characters"
+                className="w-full bg-white border border-black/25 rounded-lg pl-10 pr-10 py-3.5 text-black placeholder-black/50 text-base sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  setStep("email");
-                  setOtp(["", "", "", "", "", ""]);
-                  setErrorMessage("");
-                  setInfoMessage("");
-                }}
-                className="text-xs font-semibold text-black hover:text-black transition flex items-center gap-1 cursor-pointer"
+                aria-label={showPassword ? "Hide passwords" : "Show passwords"}
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-black/65 hover:text-black cursor-pointer"
               >
-                <ArrowLeftIcon className="w-3.5 h-3.5" />
-                <span>Change email</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleRequestOtp}
-                disabled={isLoading}
-                className="text-xs font-semibold text-black hover:text-black hover:underline transition cursor-pointer"
-              >
-                Resend code
+                {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
               </button>
             </div>
-          </form>
-        )}
+          </div>
 
-        {/* STEP 3: Success Screen */}
-        {step === "success" && (
-          <div className="mt-6 space-y-5 animate-in fade-in text-center">
-            <div className="p-4 bg-brand/15 border border-brand/60 rounded-lg text-black text-xs sm:text-sm font-medium">
-              Your password has been successfully updated in Supabase Authentication. You can now use your new password to sign in.
+          {/* Confirm Password */}
+          <div>
+            <label htmlFor="confirmPassword" className="block text-sm font-semibold">
+              Confirm New Password
+            </label>
+            <div className="relative mt-1">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <LockClosedIcon className="w-4 h-4 text-black/65" />
+              </div>
+              <input
+                type={showPassword ? "text" : "password"}
+                id="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                placeholder="Re-enter new password"
+                className="w-full bg-white border border-black/25 rounded-lg pl-10 pr-4 py-3.5 text-black placeholder-black/50 text-base sm:text-sm focus:outline-none focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/40 transition font-primary"
+              />
             </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer mt-5 border border-brand disabled:opacity-70"
+          >
+            <span>{isLoading ? "Saving..." : "Save New Password"}</span>
+            <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          </button>
+
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStep("email");
+                setOtp(["", "", "", "", "", ""]);
+                setErrorMessage("");
+              }}
+              className="text-xs font-semibold text-black hover:text-black transition flex items-center gap-1 cursor-pointer"
+            >
+              <ArrowLeftIcon className="w-3.5 h-3.5" />
+              <span>Change email</span>
+            </button>
 
             <button
               type="button"
-              onClick={() => router.push("/login")}
-              className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-md flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer border border-brand"
+              onClick={handleRequestOtp}
+              disabled={isLoading}
+              className="text-xs font-semibold text-black hover:text-black hover:underline transition cursor-pointer"
             >
-              <span>Proceed to Sign In</span>
-              <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+              Resend code
             </button>
           </div>
-        )}
-      </div>
-    </main>
+        </form>
+      )}
+
+      {/* STEP 3: Success Screen */}
+      {step === "success" && (
+        <div className="mt-6 space-y-5 animate-in fade-in text-center">
+          <button
+            type="button"
+            onClick={() => router.push("/login")}
+            className="w-full bg-brand hover:brightness-95 text-black font-heading font-bold text-sm sm:text-base py-3.5 px-6 rounded-lg flex items-center justify-center gap-2 shadow-sm hover:shadow-sm transition-all duration-200 cursor-pointer border border-brand"
+          >
+            <span>Proceed to Sign In</span>
+            <ArrowRightIcon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          </button>
+        </div>
+      )}
+    </PortalAuthLayout>
   );
 }
