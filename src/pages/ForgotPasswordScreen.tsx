@@ -167,14 +167,6 @@ export default function ForgotPasswordScreen() {
 
         {/* Step Indicator Header */}
         <div className="text-center">
-          <div className="w-12 h-12 rounded-lg bg-brand/15 border border-brand/60 flex items-center justify-center mx-auto mb-3">
-            {step === "success" ? (
-              <CheckCircleIcon className="w-6 h-6 text-black stroke-2" />
-            ) : (
-              <KeyIcon className="w-6 h-6 text-brand stroke-2" />
-            )}
-          </div>
-
           <h1 className="font-heading font-bold text-2xl sm:text-3xl text-black tracking-tight">
             {step === "email" && "Reset Your Password"}
             {step === "reset" && "Verify & Set New Password"}
