@@ -1,0 +1,27 @@
+# Maatram Foundation Portal — Full Overview
+
+> Official web portal of Maatram Foundation (`https://www.maatramites.tech/`), serving students (scholars), alumni, volunteers, and administrators.
+
+## About
+
+Maatram Foundation supports deserving students across Tamil Nadu in pursuing higher education through scholarships, academic mentoring, alumni networking, and community events. This portal provides secure role-based access for registered members.
+
+## Public Entry Points
+
+- **Portal Home**: https://www.maatramites.tech/
+- **Member Sign In**: https://www.maatramites.tech/login
+
+## Portal Roles (Authenticated — Not Publicly Indexed)
+
+- **Students (Scholars)**: Access personal dashboards, academic records, events, announcements/posts, volunteer opportunities, and alumni connections.
+- **Alumni**: Connect with the alumni network, participate in events, serve as college anchors/mentors, and volunteer for foundation activities.
+- **Administrators**: Review scholarship applications, manage scholars, alumni, partner colleges, anchors, volunteers, events, and foundation posts.
+
+## Crawling & Indexing Policy
+
+- Publicly indexable: `/`, `/login`, `/llms.txt`, `/llms-full.txt`
+- Disallowed / `noindex`: `/admin/`, `/student/`, `/alumni/`, `/forgot-password`
+
+## Canonical Domain
+
+- https://www.maatramites.tech/

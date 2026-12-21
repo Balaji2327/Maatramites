@@ -7,6 +7,15 @@ const nextConfig: NextConfig = {
       { source: "/admin/login", destination: "/login", permanent: false },
     ];
   },
+  async headers() {
+    const noIndex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      { source: "/admin/:path*", headers: noIndex },
+      { source: "/student/:path*", headers: noIndex },
+      { source: "/alumni/:path*", headers: noIndex },
+      { source: "/forgot-password", headers: noIndex },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
