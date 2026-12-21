@@ -28,6 +28,8 @@ export default function StudentDashboardScreen() {
   const [assignedApplicants, setAssignedApplicants] = useState<any[]>([]);
   const [recentEvents, setRecentEvents] = useState<any[]>([]);
   const [recentPosts, setRecentPosts] = useState<any[]>([]);
+  const [hasLoadedEvents, setHasLoadedEvents] = useState(false);
+  const [hasLoadedPosts, setHasLoadedPosts] = useState(false);
   const [anchorGroups, setAnchorGroups] = useState<any[]>([]);
   const [anchorMeets, setAnchorMeets] = useState<any[]>([]);
   const [selectedApplicant, setSelectedApplicant] = useState<any | null>(null);
@@ -79,6 +81,7 @@ export default function StudentDashboardScreen() {
           setRecentEvents(
             parsedEvents.filter((e: any) => (e.volunteerAudience || e.volunteer_audience) !== "alumni").slice(0, 3)
           );
+          setHasLoadedEvents(true);
         }
       }
     } catch {}
@@ -87,7 +90,10 @@ export default function StudentDashboardScreen() {
       const cachedPosts = sessionStorage.getItem("maatram_student_posts_cache");
       if (cachedPosts) {
         const parsedPosts = JSON.parse(cachedPosts);
-        if (Array.isArray(parsedPosts)) setRecentPosts(parsedPosts.slice(0, 3));
+        if (Array.isArray(parsedPosts)) {
+          setRecentPosts(parsedPosts.slice(0, 3));
+          setHasLoadedPosts(true);
+        }
       }
     } catch {}
 
@@ -134,7 +140,8 @@ export default function StudentDashboardScreen() {
           setRecentEvents(studentEvents.slice(0, 3));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setHasLoadedEvents(true));
 
     studentApi
       .getPosts()
@@ -147,7 +154,8 @@ export default function StudentDashboardScreen() {
           } catch {}
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setHasLoadedPosts(true));
 
     studentApi
       .getStudentAnchorMeets()
@@ -449,7 +457,12 @@ export default function StudentDashboardScreen() {
               </Link>
             </div>
 
-            {recentEvents.length === 0 ? (
+            {!hasLoadedEvents && recentEvents.length === 0 ? (
+              <div className="bg-white border border-black/15 rounded-xl p-8 text-center text-xs text-black/65">
+                <div className="w-6 h-6 mx-auto mb-2 rounded-full border-2 border-black/15 border-t-black animate-spin" />
+                <p className="font-semibold text-black">Loading events...</p>
+              </div>
+            ) : recentEvents.length === 0 ? (
               <div className="bg-white border border-black/15 rounded-xl p-8 text-center text-xs text-black/65">
                 No volunteering events posted yet.
               </div>
@@ -531,7 +544,12 @@ export default function StudentDashboardScreen() {
               </Link>
             </div>
 
-            {recentPosts.length === 0 ? (
+            {!hasLoadedPosts && recentPosts.length === 0 ? (
+              <div className="bg-white border border-black/15 rounded-xl p-8 text-center text-xs text-black/65">
+                <div className="w-6 h-6 mx-auto mb-2 rounded-full border-2 border-black/15 border-t-black animate-spin" />
+                <p className="font-semibold text-black">Loading posts...</p>
+              </div>
+            ) : recentPosts.length === 0 ? (
               <div className="bg-white border border-black/15 rounded-xl p-8 text-center text-xs text-black/65">
                 No community posts published yet.
               </div>

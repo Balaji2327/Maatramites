@@ -19,6 +19,7 @@ import { postMediaUrl, studentApi } from "../../lib/api";
 export default function AlumniPostsScreen() {
   const [activeTab, setActiveTab] = useState<"all" | "my">("all");
   const [postsList, setPostsList] = useState<PostCardData[]>([]);
+  const [hasLoadedPosts, setHasLoadedPosts] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [toastMessage, setToastMessage] = useState("");
@@ -62,6 +63,8 @@ export default function AlumniPostsScreen() {
       } catch (err) {
         console.error("Failed to load posts from API:", err);
         setPostsList([]);
+      } finally {
+        setHasLoadedPosts(true);
       }
     };
 
@@ -259,7 +262,14 @@ export default function AlumniPostsScreen() {
           </section>
 
           {/* Posts Feed / Empty States */}
-          {filteredPosts.length === 0 ? (
+          {!hasLoadedPosts && postsList.length === 0 ? (
+            <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3 max-w-3xl mx-auto">
+              <div className="w-7 h-7 mx-auto rounded-full border-2 border-black/15 border-t-black animate-spin" />
+              <h3 className="font-heading font-bold text-base text-black">
+                Loading posts...
+              </h3>
+            </div>
+          ) : filteredPosts.length === 0 ? (
             <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3 max-w-3xl mx-auto">
               <ChatBubbleLeftRightIcon className="w-12 h-12 text-black/65 mx-auto" />
               <h3 className="font-heading font-bold text-base text-black">

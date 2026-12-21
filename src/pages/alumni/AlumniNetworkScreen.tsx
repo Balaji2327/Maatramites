@@ -59,6 +59,7 @@ const mapAlumniRecords = (records: any[]): AlumniMember[] =>
 export default function AlumniNetworkScreen({ sectionRole = "student" }: AlumniNetworkScreenProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [alumniList, setAlumniList] = useState<AlumniMember[]>([]);
+  const [hasLoadedAlumni, setHasLoadedAlumni] = useState(false);
   const [selectedAlumni, setSelectedAlumni] = useState<AlumniMember | null>(null);
 
   // Fetch real alumni records exclusively from the backend database
@@ -67,7 +68,10 @@ export default function AlumniNetworkScreen({ sectionRole = "student" }: AlumniN
       const cached = sessionStorage.getItem(alumniCacheKey);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) setAlumniList(parsed);
+        if (Array.isArray(parsed)) {
+          setAlumniList(parsed);
+          setHasLoadedAlumni(true);
+        }
       }
     } catch (err) {
       console.warn("Could not restore cached alumni directory:", err);
@@ -87,6 +91,8 @@ export default function AlumniNetworkScreen({ sectionRole = "student" }: AlumniN
         }
       } catch (err) {
         console.error("Error fetching alumni from backend:", err);
+      } finally {
+        setHasLoadedAlumni(true);
       }
     };
 
@@ -160,7 +166,14 @@ export default function AlumniNetworkScreen({ sectionRole = "student" }: AlumniN
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/15 font-medium">
-                  {filteredAlumni.length === 0 ? (
+                  {!hasLoadedAlumni && alumniList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-16 text-center text-black/65">
+                        <div className="w-7 h-7 mx-auto mb-3 rounded-full border-2 border-black/15 border-t-black animate-spin" />
+                        <p className="text-sm font-semibold text-black">Loading alumni...</p>
+                      </td>
+                    </tr>
+                  ) : filteredAlumni.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-16 text-center text-black/65">
                         <AcademicCapIcon className="w-10 h-10 mx-auto mb-2 text-black/65 stroke-1" />

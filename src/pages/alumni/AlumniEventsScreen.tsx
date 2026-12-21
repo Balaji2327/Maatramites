@@ -26,6 +26,7 @@ import { studentApi, getStoredUser } from "../../lib/api";
 
 export default function AlumniEventsScreen() {
   const [eventsList, setEventsList] = useState<EventCardData[]>([]);
+  const [hasLoadedEvents, setHasLoadedEvents] = useState(false);
 
   // Safe client hydration from cache on mount
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function AlumniEventsScreen() {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setEventsList(parsed);
+          setHasLoadedEvents(true);
         }
       }
     } catch (e) {}
@@ -138,6 +140,8 @@ export default function AlumniEventsScreen() {
     } catch (err) {
       console.error("Failed to load events:", err);
       setEventsList([]);
+    } finally {
+      setHasLoadedEvents(true);
     }
   };
 
@@ -435,7 +439,14 @@ export default function AlumniEventsScreen() {
           </section>
 
           {/* Events Grid */}
-          {filteredEvents.length === 0 ? (
+          {!hasLoadedEvents && eventsList.length === 0 ? (
+            <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3">
+              <div className="w-7 h-7 mx-auto rounded-full border-2 border-black/15 border-t-black animate-spin" />
+              <h3 className="font-heading font-bold text-base text-black">
+                Loading volunteer events...
+              </h3>
+            </div>
+          ) : filteredEvents.length === 0 ? (
             <div className="py-20 text-center bg-white border border-black/15 rounded-xl p-8 space-y-3">
               <CalendarDaysIcon className="w-12 h-12 text-black/65 mx-auto" />
               <h3 className="font-heading font-bold text-base text-black">
