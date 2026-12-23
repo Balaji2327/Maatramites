@@ -467,8 +467,8 @@ export default function AdminEventsScreen() {
       <div className="flex-1 flex flex-col min-w-0 bg-white">
         <main className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-8 flex-1">
           {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
+          <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0">
               <h1 className="font-heading font-bold text-2xl sm:text-3xl text-black tracking-tight mt-1">
                 Volunteer Events
               </h1>
@@ -477,7 +477,7 @@ export default function AdminEventsScreen() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="justify-self-end">
               <button
                 type="button"
                 onClick={openCreateModal}
