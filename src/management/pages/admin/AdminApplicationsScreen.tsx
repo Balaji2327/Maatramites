@@ -188,7 +188,7 @@ function UploadPreview({ url, title, onClose }: { url: string; title: string; on
   return (
     <dialog ref={dialog} aria-labelledby="upload-preview-title" onCancel={onClose}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-2xl max-h-[90vh] rounded-xl border border-black/15 bg-white p-0 shadow-sm backdrop:bg-black/70">
+      className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-2xl max-h-[90vh] rounded-xl border border-black/15 bg-white p-0 shadow-sm  backdrop:bg-black/50 backdrop:backdrop-blur-sm">
       <div className="flex max-h-[90vh] flex-col overflow-hidden">
         <header className="p-4 sm:p-5 border-b border-black/15 flex items-center justify-between bg-black/5">
           <div className="flex items-center gap-2">
@@ -364,6 +364,13 @@ export default function AdminApplicationsScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [districtFilter, setDistrictFilter] = useState("all");
+  const [courseFilter, setCourseFilter] = useState<"all" | "engineering" | "arts" | "paramedical">("all");
+  const [genderFilter, setGenderFilter] = useState<"all" | "Male" | "Female" | "Transgender">("all");
+  const [minScore, setMinScore] = useState("");
+  const [maxScore, setMaxScore] = useState("");
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [districtMenuOpen, setDistrictMenuOpen] = useState(false);
+  const [districtSearch, setDistrictSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"priority" | "newest" | "cutoff" | "name">("priority");
   const [activeTab, setActiveTab] = useState<AdminTab>("applications");
@@ -738,6 +745,45 @@ export default function AdminApplicationsScreen() {
     return Array.from(set).sort();
   }, [applications]);
 
+  const availableDistricts = useMemo(() => {
+    const tnDistricts = [
+      "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore",
+      "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kancheepuram",
+      "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
+      "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai",
+      "Ramanathapuram", "Ranipet", "Salem", "Sivagangai", "Tenkasi",
+      "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli",
+      "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur",
+      "Vellore", "Viluppuram", "Virudhunagar",
+    ];
+    const byLower = new Map<string, string>();
+    tnDistricts.forEach((d) => byLower.set(d.toLowerCase(), d));
+    applications.forEach((a) => {
+      const d = String(a.district || "").trim();
+      if (d && !byLower.has(d.toLowerCase())) byLower.set(d.toLowerCase(), d);
+    });
+    return Array.from(byLower.values()).sort((a, b) => a.localeCompare(b));
+  }, [applications]);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (districtFilter !== "all") count++;
+    if (courseFilter !== "all") count++;
+    if (genderFilter !== "all") count++;
+    if (minScore.trim() !== "" || maxScore.trim() !== "") count++;
+    if (priorityFilter !== "all") count++;
+    return count;
+  }, [districtFilter, courseFilter, genderFilter, minScore, maxScore, priorityFilter]);
+
+  const clearAllFilters = () => {
+    setDistrictFilter("all");
+    setCourseFilter("all");
+    setGenderFilter("all");
+    setMinScore("");
+    setMaxScore("");
+    setPriorityFilter("all");
+  };
+
   // Filter & Search logic
   const filteredApplications = useMemo(() => {
     let result = [...applications];
@@ -755,6 +801,52 @@ export default function AdminApplicationsScreen() {
       result = result.filter(
         (a) => a.district && a.district.toLowerCase() === districtFilter.toLowerCase()
       );
+    }
+
+    // Course / degree stream filter
+    if (courseFilter !== "all") {
+      result = result.filter((a) => {
+        const deg = `${a.preferred_degree || ""} ${a.preferred_branch || ""}`.toLowerCase();
+        if (courseFilter === "engineering") {
+          return deg.includes("eng") || deg.includes("b.e") || deg.includes("b.tech") || deg.includes("btech");
+        }
+        if (courseFilter === "arts") {
+          return (
+            deg.includes("art") ||
+            deg.includes("sci") ||
+            deg.includes("b.sc") ||
+            deg.includes("b.a") ||
+            deg.includes("b.com") ||
+            deg.includes("bba") ||
+            deg.includes("bca")
+          );
+        }
+        if (courseFilter === "paramedical") {
+          return deg.includes("nurs") || deg.includes("para") || deg.includes("med") || deg.includes("pharm");
+        }
+        return true;
+      });
+    }
+
+    // Gender filter
+    if (genderFilter !== "all") {
+      result = result.filter((a) => {
+        const g = String(a.gender || "").trim().toLowerCase();
+        if (genderFilter === "Transgender") {
+          return g.includes("trans") || g.includes("non-binary") || g.includes("nonbinary") || g.includes("third");
+        }
+        return g === genderFilter.toLowerCase();
+      });
+    }
+
+    // Score range filter (0-100 priority_score)
+    const minVal = minScore.trim() === "" ? null : Number(minScore);
+    const maxVal = maxScore.trim() === "" ? null : Number(maxScore);
+    if (minVal !== null && Number.isFinite(minVal)) {
+      result = result.filter((a) => Number(a.priority_score ?? 0) >= minVal);
+    }
+    if (maxVal !== null && Number.isFinite(maxVal)) {
+      result = result.filter((a) => Number(a.priority_score ?? 0) <= maxVal);
     }
 
     // Priority Recommendation filter
@@ -800,7 +892,7 @@ export default function AdminApplicationsScreen() {
     });
 
     return result;
-  }, [applications, statusFilter, districtFilter, priorityFilter, searchQuery, sortBy, onlyMyPanelTasks, currentAdminEmail]);
+  }, [applications, statusFilter, districtFilter, courseFilter, genderFilter, minScore, maxScore, priorityFilter, searchQuery, sortBy, onlyMyPanelTasks, currentAdminEmail]);
 
   // Handle Status Update
   const handleStatusChange = async (appId: string, newStatus: string) => {
@@ -4041,7 +4133,7 @@ export default function AdminApplicationsScreen() {
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-heading font-bold text-black bg-brand hover:brightness-95 rounded-md transition cursor-pointer border border-brand"
                   title="Download complete student details as Excel (.xlsx) with Volunteer Suggestion column"
                 >
-                  <TableCellsIcon className="w-4 h-4 stroke-[2.2]" />
+                  <ArrowDownTrayIcon className="w-4 h-4 stroke-[2.2]" />
                   <span>Export Excel</span>
                 </button>
               </div>
@@ -4110,21 +4202,389 @@ export default function AdminApplicationsScreen() {
                     </button>
                   )}
 
-                  {/* Recommendation Tier Filter */}
-                  <select
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                    aria-label="Filter by recommendation"
-                    className="bg-black/5 border border-black/15 rounded-md px-3 py-2.5 text-xs font-semibold text-black focus:outline-none focus:border-brand cursor-pointer"
+                  {/* Filters Popup Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterModal(true)}
+                    className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+                      activeFilterCount > 0
+                        ? "border-brand bg-brand text-black hover:brightness-95"
+                        : "border-black/15 bg-black/5 text-black hover:bg-black/10"
+                    }`}
                   >
-                    <option value="all">All Recommendations</option>
-                    <option value="Strong Recommend">Strong Recommend</option>
-                    <option value="Good Candidate">Good Candidate</option>
-                    <option value="Needs Review">Needs Review</option>
-                    <option value="Rejection Suggested">Rejection Suggested</option>
-                  </select>
+                    <FunnelIcon className="w-4 h-4" />
+                    <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}</span>
+                  </button>
                 </div>
               </section>
+
+              {/* Active Filter Chips */}
+              {activeFilterCount > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {districtFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setDistrictFilter("all")}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-[11px] font-bold text-black hover:bg-black/5"
+                    >
+                      District: {districtFilter} <XMarkIcon className="size-3.5" />
+                    </button>
+                  )}
+                  {courseFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setCourseFilter("all")}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-[11px] font-bold text-black hover:bg-black/5"
+                    >
+                      Course: {courseFilter === "arts" ? "Arts & Science" : courseFilter === "engineering" ? "Engineering" : "Paramedical"} <XMarkIcon className="size-3.5" />
+                    </button>
+                  )}
+                  {genderFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setGenderFilter("all")}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-[11px] font-bold text-black hover:bg-black/5"
+                    >
+                      Gender: {genderFilter} <XMarkIcon className="size-3.5" />
+                    </button>
+                  )}
+                  {(minScore.trim() !== "" || maxScore.trim() !== "") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMinScore("");
+                        setMaxScore("");
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-[11px] font-bold text-black hover:bg-black/5"
+                    >
+                      Score: {minScore || "0"}–{maxScore || "100"} <XMarkIcon className="size-3.5" />
+                    </button>
+                  )}
+                  {priorityFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setPriorityFilter("all")}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-black/15 bg-white px-3 py-1 text-[11px] font-bold text-black hover:bg-black/5"
+                    >
+                      {priorityFilter} <XMarkIcon className="size-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="cursor-pointer px-2 py-1 text-[11px] font-bold text-black/65 underline hover:text-black"
+                  >
+                    Clear all
+                  </button>
+                </div>
+              )}
+
+              {/* Filters Popup Modal */}
+              {showFilterModal && (
+                <div
+                  className="fixed inset-0 !m-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4"
+                  onClick={() => {
+                    setDistrictMenuOpen(false);
+                    setShowFilterModal(false);
+                  }}
+                >
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="app-filters-title"
+                    className="w-full max-w-lg space-y-5 rounded-xl border border-black/15 bg-white p-6"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between border-b border-black/10 pb-3">
+                      <div className="flex items-center gap-2">
+                        <FunnelIcon className="size-4 text-black" />
+                        <h2 id="app-filters-title" className="font-heading text-base font-bold text-black">
+                          Filter Applications
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Close filters"
+                        onClick={() => {
+                    setDistrictMenuOpen(false);
+                    setShowFilterModal(false);
+                  }}
+                        className="cursor-pointer rounded-md p-1 text-black/65 hover:bg-black/5 hover:text-black"
+                      >
+                        <XMarkIcon className="size-5" />
+                      </button>
+                    </div>
+
+                    {/* District — Custom Maatram Searchable Dropdown */}
+                    <div className="relative">
+                      <p className="mb-1.5 text-xs font-bold text-black">District</p>
+                      <button
+                        type="button"
+                        onClick={() => setDistrictMenuOpen((o) => !o)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-3.5 py-2.5 text-left text-xs font-semibold text-black transition ${
+                          districtMenuOpen
+                            ? "border-brand bg-white ring-2 ring-brand/30"
+                            : "border-black/15 bg-black/5 hover:border-black/30"
+                        }`}
+                      >
+                        <span>{districtFilter === "all" ? "All Districts" : districtFilter}</span>
+                        <svg
+                          className={`size-4 text-black/65 transition-transform ${districtMenuOpen ? "rotate-180" : ""}`}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      {districtMenuOpen && (
+                        <div className="absolute left-0 right-0 z-20 mt-1.5 overflow-hidden rounded-xl border border-black/15 bg-white shadow-lg">
+                          <div className="border-b border-black/10 p-2">
+                            <input
+                              type="text"
+                              autoFocus
+                              value={districtSearch}
+                              onChange={(e) => setDistrictSearch(e.target.value)}
+                              placeholder="Search Tamil Nadu district..."
+                              className="w-full rounded-md border border-black/15 bg-black/5 px-3 py-1.5 text-xs text-black placeholder-black/55 focus:border-brand focus:bg-white focus:outline-none"
+                            />
+                          </div>
+                          <ul className="max-h-48 overflow-y-auto p-1">
+                            {("all districts".includes(districtSearch.trim().toLowerCase()) || !districtSearch.trim()) && (
+                              <li>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDistrictFilter("all");
+                                    setDistrictMenuOpen(false);
+                                    setDistrictSearch("");
+                                  }}
+                                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
+                                    districtFilter === "all"
+                                      ? "bg-brand text-black"
+                                      : "text-black hover:bg-brand/15"
+                                  }`}
+                                >
+                                  <span>All Districts</span>
+                                  {districtFilter === "all" && <CheckIcon className="size-3.5" />}
+                                </button>
+                              </li>
+                            )}
+                            {availableDistricts
+                              .filter((d) => d.toLowerCase().includes(districtSearch.trim().toLowerCase()))
+                              .map((d) => {
+                                const selected = districtFilter.toLowerCase() === d.toLowerCase();
+                                return (
+                                  <li key={d}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setDistrictFilter(d);
+                                        setDistrictMenuOpen(false);
+                                        setDistrictSearch("");
+                                      }}
+                                      className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-semibold transition ${
+                                        selected ? "bg-brand text-black" : "text-black hover:bg-brand/15"
+                                      }`}
+                                    >
+                                      <span>{d}</span>
+                                      {selected && <CheckIcon className="size-3.5" />}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Course / Degree */}
+                    <div>
+                      <p className="mb-1.5 text-xs font-bold text-black">Course / Stream</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {([
+                          ["all", "All"],
+                          ["engineering", "Engineering"],
+                          ["arts", "Arts & Science"],
+                          ["paramedical", "Paramedical"],
+                        ] as const).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setCourseFilter(value)}
+                            className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+                              courseFilter === value
+                                ? "border-black bg-black text-white"
+                                : "border-black/15 bg-white text-black hover:bg-black/5"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Score Range — Movable Dual Slider (0–100) */}
+                    <div>
+                      <div className="mb-2 flex items-center justify-between">
+                        <p className="text-xs font-bold text-black">Score Range (0–100)</p>
+                        <span className="rounded-full bg-brand/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-black">
+                          {minScore || "0"} – {maxScore || "100"}
+                        </span>
+                      </div>
+
+                      {(() => {
+                        const lo = minScore === "" ? 0 : Math.max(0, Math.min(100, Number(minScore)));
+                        const hi = maxScore === "" ? 100 : Math.max(0, Math.min(100, Number(maxScore)));
+                        return (
+                          <div className="relative flex h-8 items-center">
+                            {/* Track */}
+                            <div className="h-2 w-full rounded-full bg-black/10" />
+                            {/* Active yellow highlight between min and max */}
+                            <div
+                              className="pointer-events-none absolute h-2 rounded-full bg-brand"
+                              style={{ left: `${lo}%`, right: `${100 - hi}%` }}
+                            />
+                            {/* Min slider thumb */}
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={lo}
+                              aria-label="Minimum score"
+                              onChange={(e) => {
+                                const next = Math.min(Number(e.target.value), hi);
+                                setMinScore(next === 0 && hi === 100 ? "" : String(next));
+                                if (hi === 100 && next > 0 && maxScore === "") setMaxScore("100");
+                              }}
+                              className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-black [&::-webkit-slider-thumb]:shadow active:[&::-webkit-slider-thumb]:cursor-grabbing [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-black [&::-moz-range-thumb]:shadow"
+                            />
+                            {/* Max slider thumb */}
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              value={hi}
+                              aria-label="Maximum score"
+                              onChange={(e) => {
+                                const next = Math.max(Number(e.target.value), lo);
+                                setMaxScore(lo === 0 && next === 100 ? "" : String(next));
+                                if (lo === 0 && next < 100 && minScore === "") setMinScore("0");
+                              }}
+                              className="pointer-events-none absolute inset-0 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-black [&::-webkit-slider-thumb]:shadow active:[&::-webkit-slider-thumb]:cursor-grabbing [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-black [&::-moz-range-thumb]:shadow"
+                            />
+                          </div>
+                        );
+                      })()}
+
+                      <div className="flex justify-between font-mono text-[10px] text-black/50">
+                        <span>0</span>
+                        <span>25</span>
+                        <span>50</span>
+                        <span>75</span>
+                        <span>100</span>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {[
+                          ["75+", "75", "100"],
+                          ["55–74", "55", "74"],
+                          ["40–54", "40", "54"],
+                          ["Below 40", "0", "39"],
+                        ].map(([label, min, max]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => {
+                              setMinScore(min);
+                              setMaxScore(max);
+                            }}
+                            className={`cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[11px] font-bold transition ${
+                              minScore === min && maxScore === max
+                                ? "border-brand bg-brand text-black"
+                                : "border-black/15 bg-white text-black/75 hover:bg-black/5"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Gender */}
+                    <div>
+                      <p className="mb-1.5 text-xs font-bold text-black">Gender</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(["all", "Male", "Female", "Transgender"] as const).map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setGenderFilter(g)}
+                            className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+                              genderFilter === g
+                                ? "border-black bg-black text-white"
+                                : "border-black/15 bg-white text-black hover:bg-black/5"
+                            }`}
+                          >
+                            {g === "all" ? "All" : g}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Recommendation */}
+                    <div>
+                      <p className="mb-1.5 text-xs font-bold text-black">Recommendation Tier</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {([
+                          ["all", "All"],
+                          ["Strong Recommend", "Strong Recommend"],
+                          ["Good Candidate", "Good Candidate"],
+                          ["Needs Review", "Needs Review"],
+                          ["Rejection Suggested", "Rejection Suggested"],
+                        ] as const).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setPriorityFilter(value)}
+                            className={`cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+                              priorityFilter === value
+                                ? "border-black bg-black text-white"
+                                : "border-black/15 bg-white text-black hover:bg-black/5"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-black/10 pt-4">
+                      <button
+                        type="button"
+                        onClick={clearAllFilters}
+                        className="cursor-pointer rounded-md px-3 py-2 text-xs font-bold text-black/70 hover:bg-black/5 hover:text-black"
+                      >
+                        Clear all
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                    setDistrictMenuOpen(false);
+                    setShowFilterModal(false);
+                  }}
+                        className="cursor-pointer rounded-md bg-brand px-5 py-2 text-xs font-bold text-black hover:brightness-95"
+                      >
+                        Show {filteredApplications.length} student{filteredApplications.length === 1 ? "" : "s"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* 3. Applicants Table */}
               <section className="bg-white border border-black/15 rounded-xl overflow-hidden">
@@ -4409,7 +4869,7 @@ export default function AdminApplicationsScreen() {
 
       {/* Sync Volunteer Notes Modal (Google Sheets live sync & Excel upload) */}
       {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm border border-black/15 space-y-5 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <div className="flex items-center gap-2.5">
@@ -4515,7 +4975,7 @@ export default function AdminApplicationsScreen() {
 
       {/* ================= ASSIGN VOLUNTEER FOR TELEVERIFICATION MODAL ================= */}
       {isAssignVolunteerModalOpen && selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <div className="bg-white rounded-xl shadow-sm border border-black/15 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="p-6 border-b border-black/15 flex items-center justify-between bg-brand/10">
@@ -4832,7 +5292,7 @@ export default function AdminApplicationsScreen() {
       )}
 
       {interviewLocation !== null && selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <form role="dialog" aria-modal="true" aria-labelledby="direct-interview-heading"
             className="w-full max-w-md space-y-4 rounded-lg bg-white p-6 shadow-sm"
             onSubmit={e => { e.preventDefault(); if (interviewLocation.trim() && !isAdvancingPhase) void advancePhase(interviewLocation.trim()); }}>
@@ -4855,7 +5315,7 @@ export default function AdminApplicationsScreen() {
 
       {/* ================= CLOSE APPLICATION & FINAL ADMISSION MODAL ================= */}
       {isCloseAdmitModalOpen && selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <form
             role="dialog"
             aria-modal="true"
@@ -5007,7 +5467,7 @@ export default function AdminApplicationsScreen() {
 
       {/* ================= REJECT APPLICATION CONFIRMATION MODAL ================= */}
       {isRejectModalOpen && selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <div className="bg-white rounded-xl shadow-sm border border-black/15 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-6 border-b border-black/15 flex items-center justify-between bg-brand/15">
               <div className="flex items-center gap-3">
@@ -5082,7 +5542,7 @@ export default function AdminApplicationsScreen() {
 
       {/* ================= SCHEDULE ONLINE ORIENTATION MODAL ================= */}
       {isOrientationModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <form
             role="dialog"
             aria-modal="true"
@@ -5202,7 +5662,7 @@ export default function AdminApplicationsScreen() {
 
       {/* ================= ASSIGN PHASE 3 PANELISTS MODAL ================= */}
       {isAssignPanelModalOpen && selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <div className="bg-white rounded-xl shadow-sm border border-black/15 w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-black/15 flex items-center justify-between bg-brand/15">
               <div className="flex items-center gap-3">

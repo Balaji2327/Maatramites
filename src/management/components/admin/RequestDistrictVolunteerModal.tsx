@@ -295,7 +295,7 @@ export default function RequestDistrictVolunteerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
       <div className="bg-white rounded-xl shadow-sm border border-black/15 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-black/15 flex items-center justify-between bg-brand/10 shrink-0">

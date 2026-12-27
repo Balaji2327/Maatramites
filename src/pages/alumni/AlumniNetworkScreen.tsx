@@ -263,7 +263,7 @@ export default function AlumniNetworkScreen({ sectionRole = "student" }: AlumniN
 
       {/* Alumni Details Modal */}
       {selectedAlumni && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm space-y-5 border border-black/15">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <div className="flex items-center gap-3">

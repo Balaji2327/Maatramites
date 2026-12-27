@@ -17,7 +17,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import AskMarkBot from "./AskMarkBot";
 import { adminApi, getAdminToken, setAdminCachedData } from "../lib/api";
 
 export type AdminTab =
@@ -331,8 +330,6 @@ export default function AdminSidebar({
         </button>
       </div>
 
-      {/* Floating Ask Mark AI Bot accessible across all admin pages */}
-      <AskMarkBot />
     </aside>
   );
 }

@@ -15,7 +15,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
-import AskMarkBot from "./AskMarkBot";
 import SignOutModal from "./SignOutModal";
 
 export type StudentNavTab =
@@ -342,8 +341,6 @@ export default function StudentSidebar({
           </button>
         </div>
 
-        {/* Floating Ask Mark AI Bot */}
-        <AskMarkBot />
       </aside>
 
       {/* Sign Out Confirmation Modal */}

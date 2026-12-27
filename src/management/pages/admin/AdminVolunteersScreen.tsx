@@ -985,7 +985,7 @@ export default function AdminVolunteersScreen() {
 
       {/* Sync Volunteer Notes Modal */}
       {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm border border-black/15 space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <div className="flex items-center gap-2.5">
@@ -1087,7 +1087,7 @@ export default function AdminVolunteersScreen() {
       )}
 
       {volunteerPendingAssignment && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 px-4">
           <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-sm">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-black">
@@ -1166,7 +1166,7 @@ export default function AdminVolunteersScreen() {
 
       {/* Volunteer Details Modal */}
       {selectedVolunteer && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-xl max-w-xl w-full p-6 sm:p-7 shadow-sm space-y-6 max-h-[90vh] overflow-y-auto border border-black/15">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/15">

@@ -302,10 +302,6 @@ export default function AdminPostsScreen() {
         title: postTitle.trim(),
         content: postContent.trim(),
         category: postCategory.trim(),
-        scheduleDate: postScheduleDate || undefined,
-        scheduleTime: postScheduleTime || undefined,
-        location: postLocation.trim() || undefined,
-        language: postLanguage.trim() || "English",
         authorName: postAuthor.trim() || "Foundation Admin",
         videoUrl: postVideoUrl ? await mediaKey(postVideoUrl) : undefined,
         sendEmailNotification,
@@ -434,22 +430,17 @@ export default function AdminPostsScreen() {
 
       {/* CREATE / EDIT POST MODAL POPUP */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-2xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm !m-0 p-4">
+          <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-2xl w-full p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-md bg-brand/15 border border-brand/60 flex items-center justify-center text-black">
-                  <ChatBubbleLeftRightIcon className="w-4 h-4 stroke-[2]" />
-                </div>
-                <div>
-                  <h3 className="font-heading font-bold text-base text-black">
-                    {editingPostId ? "Edit Post" : "Create New Post"}
-                  </h3>
-                  <p className="text-[11px] text-black/65">
-                    Publish updates, schedules, and media to students and alumni
-                  </p>
-                </div>
+              <div>
+                <h3 className="font-heading font-bold text-base text-black">
+                  {editingPostId ? "Edit Post" : "Create New Post"}
+                </h3>
+                <p className="text-[11px] text-black/65">
+                  Publish updates and media to students and alumni
+                </p>
               </div>
               <button
                 type="button"
@@ -465,253 +456,184 @@ export default function AdminPostsScreen() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSavePost}><fieldset disabled={isSubmitting} className="space-y-4">
-              {/* 1. Post Title */}
-              <div>
-                <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                  Post Title <span className="text-black/65">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={postTitle}
-                  onChange={(e) => setPostTitle(e.target.value)}
-                  placeholder="e.g. Annual Education Orientation Day 2026"
-                  className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black placeholder:text-black/65 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                />
-              </div>
-
-              {/* 2. Post Description / Content */}
-              <div>
-                <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                  Post Description / Content <span className="text-black/65">*</span>
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  value={postContent}
-                  onChange={(e) => setPostContent(e.target.value)}
-                  placeholder="Write full details of the announcement, event instructions, rules, or message..."
-                  className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black placeholder:text-black/65 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                />
-              </div>
-
-              {/* 3 & 4. Category (Dropdown) & Post Language */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <form onSubmit={handleSavePost}><fieldset disabled={isSubmitting} className="space-y-3.5">
+              {/* 1 & 2. Post Title + Category (side by side) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-heading font-bold text-black mb-1">
+                    Post Title <span className="text-black/65">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={postTitle}
+                    onChange={(e) => setPostTitle(e.target.value)}
+                    placeholder="e.g. Annual Education Orientation Day 2026"
+                    className="w-full px-3 py-2 rounded-md border border-black/15 bg-white text-xs text-black placeholder:text-black/65 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
+                  />
+                </div>
                 <div>
-                  <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                    Category (Dropdown) <span className="text-black/65">*</span>
+                  <label className="block text-xs font-heading font-bold text-black mb-1">
+                    Category <span className="text-black/65">*</span>
                   </label>
                   <select
                     value={postCategory}
                     onChange={(e) => setPostCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
+                    className="w-full px-3 py-2 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
                   >
                     <option value="Announcement">Announcement</option>
-                    <option value="Orientation">Orientation</option>
-                    <option value="Education Support">Education Support</option>
                     <option value="Alumni Story">Alumni Story</option>
-                    <option value="Workshop">Workshop</option>
+                    <option value="Education Support">Education Support</option>
                     <option value="Placement & Careers">Placement & Careers</option>
                     <option value="Celebration">Celebration</option>
                     <option value="General">General</option>
                   </select>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                    Post Language
-                  </label>
-                  <select
-                    value={postLanguage}
-                    onChange={(e) => setPostLanguage(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                  >
-                    <option value="English">English</option>
-                    <option value="Tamil">Tamil (தமிழ்)</option>
-                    <option value="Bilingual">Bilingual (English & Tamil)</option>
-                    <option value="Hindi">Hindi (हिंदी)</option>
-                    <option value="Telugu">Telugu (తెలుగు)</option>
-                  </select>
-                </div>
               </div>
 
-              {/* 5, 6, 7. Schedule Date, Schedule Time, Location */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                    Schedule Date
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="date"
-                      value={postScheduleDate}
-                      onChange={(e) => setPostScheduleDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                    Schedule Time
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="time"
-                      value={postScheduleTime}
-                      onChange={(e) => setPostScheduleTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                    Location
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={postLocation}
-                      onChange={(e) => setPostLocation(e.target.value)}
-                      placeholder="e.g. Chennai / Virtual Meet"
-                      className="w-full px-3.5 py-2.5 rounded-md border border-black/15 bg-white text-xs text-black placeholder:text-black/65 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* 8. Upload Video */}
+              {/* 3. Post Description / Content */}
               <div>
-                <label className="block text-xs font-heading font-bold text-black mb-1.5">
-                  Upload Video <span className="text-black/65 font-normal">(MP4, WebM up to 50MB)</span>
+                <label className="block text-xs font-heading font-bold text-black mb-1">
+                  Post Description / Content <span className="text-black/65">*</span>
                 </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={postContent}
+                  onChange={(e) => setPostContent(e.target.value)}
+                  placeholder="Write details of the announcement or message..."
+                  className="w-full px-3 py-2 rounded-md border border-black/15 bg-white text-xs text-black placeholder:text-black/65 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition resize-none"
+                />
+              </div>
 
-                {!postVideoUrl ? (
-                  <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-black/15 hover:border-brand rounded-lg bg-black/5 hover:bg-brand/15 transition cursor-pointer group">
-                    <div className="w-9 h-9 rounded-md bg-white border border-black/15 flex items-center justify-center text-black/65 group-hover:text-black transition mb-1.5">
-                      <VideoCameraIcon className="w-5 h-5 stroke-[2]" />
-                    </div>
-                    <p className="text-xs font-heading font-bold text-black">
-                      Click to upload video
-                    </p>
-                    <p className="text-[11px] text-black/65 mt-0.5">
-                      Supports MP4, MOV, WebM formats
-                    </p>
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm"
-                      onChange={handleVideoFileChange}
-                      className="hidden"
-                    />
+              {/* 4. Video & Images side by side (compact, no scroll) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Upload Video */}
+                <div>
+                  <label className="block text-xs font-heading font-bold text-black mb-1">
+                    Video <span className="text-black/65 font-normal">(MP4/WebM, optional)</span>
                   </label>
-                ) : (
-                  <div className="relative rounded-lg border border-brand/60 bg-brand/15 p-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-md bg-brand/15 border border-brand/60 flex items-center justify-center text-black shrink-0">
-                        <VideoCameraIcon className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-heading font-bold text-black truncate">
+                  {!postVideoUrl ? (
+                    <label className="flex flex-col items-center justify-center p-3 border-2 border-dashed border-black/15 hover:border-brand rounded-lg bg-black/5 hover:bg-brand/15 transition cursor-pointer group">
+                      <VideoCameraIcon className="w-5 h-5 text-black/65 group-hover:text-black mb-1" />
+                      <p className="text-[11px] font-heading font-bold text-black">Click to upload video</p>
+                      <p className="text-[10px] text-black/60">Up to 50MB</p>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        onChange={handleVideoFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  ) : (
+                    <div className="rounded-lg border border-brand/60 bg-brand/15 p-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <VideoCameraIcon className="w-4 h-4 text-black shrink-0" />
+                        <p className="text-xs font-bold text-black truncate">
                           {videoFileName || "Selected Video"}
                         </p>
-                        <p className="text-[10px] text-black font-semibold mt-0.5">
-                          Video ready to attach
-                        </p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveVideo}
+                        className="p-1 text-black/65 hover:text-black rounded-md transition cursor-pointer"
+                        title="Remove Video"
+                      >
+                        <TrashIcon className="w-4 h-4" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleRemoveVideo}
-                      className="p-1.5 text-black/65 hover:text-black hover:bg-brand/15 rounded-md transition cursor-pointer"
-                      title="Remove Video"
-                    >
-                      <TrashIcon className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* 9. Upload Images (Multiple) */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-heading font-bold text-black">
-                    Upload Images (Multiple) <span className="text-black/65 font-normal">(PNG, JPG, WEBP up to 10MB each)</span>
-                  </label>
-                  {postImages.length > 0 && (
-                    <span className="text-[11px] font-bold text-black bg-brand/15 border border-brand/60 px-2 py-0.5 rounded-md">
-                      {postImages.length} {postImages.length === 1 ? "Image" : "Images"} selected
-                    </span>
                   )}
                 </div>
 
-                <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-black/15 hover:border-brand rounded-lg bg-black/5 hover:bg-brand/15 transition cursor-pointer group">
-                  <div className="w-9 h-9 rounded-md bg-white border border-black/15 flex items-center justify-center text-black/65 group-hover:text-black transition mb-1.5">
-                    <PhotoIcon className="w-5 h-5 stroke-[2]" />
+                {/* Upload Images */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-heading font-bold text-black">
+                      Images <span className="text-black/65 font-normal">(optional)</span>
+                    </label>
+                    {postImages.length > 0 && (
+                      <span className="text-[10px] font-bold text-black bg-brand/20 px-1.5 py-0.5 rounded">
+                        {postImages.length} selected
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs font-heading font-bold text-black">
-                    Click to add one or more images
-                  </p>
-                  <p className="text-[11px] text-black/65 mt-0.5">
-                    Hold Ctrl / Cmd or select multiple pictures
-                  </p>
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    onChange={handleMultipleImagesChange}
-                    className="hidden"
-                  />
-                </label>
-
-                {/* Previews of uploaded images */}
-                {postImages.length > 0 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 mt-3">
-                    {postImages.map((imgSrc, index) => (
-                      <div
-                        key={index}
-                        className="group relative h-20 rounded-md overflow-hidden border border-black/15 bg-black/5"
-                      >
-                        <img
-                          src={imgSrc}
-                          alt={`Uploaded preview ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSingleImage(index)}
-                            className="p-1 rounded-md bg-black text-white hover:bg-black transition cursor-pointer"
-                            title="Delete this image"
-                          >
-                            <TrashIcon className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                        {index === 0 && (
-                          <span className="absolute bottom-1 left-1 text-[10px] font-bold bg-brand text-black px-1.5 py-0.2 rounded">
-                            Cover
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  <label className="flex flex-col items-center justify-center p-3 border-2 border-dashed border-black/15 hover:border-brand rounded-lg bg-black/5 hover:bg-brand/15 transition cursor-pointer group">
+                    <PhotoIcon className="w-5 h-5 text-black/65 group-hover:text-black mb-1" />
+                    <p className="text-[11px] font-heading font-bold text-black">Click to add images</p>
+                    <p className="text-[10px] text-black/60">PNG, JPG, WEBP up to 10MB</p>
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleMultipleImagesChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
-              <label className="flex items-center gap-2 text-sm text-black">
-                <input type="checkbox" checked={sendEmailNotification} onChange={e => setSendEmailNotification(e.target.checked)} />
-                Email post text to all students, alumni and admins
-              </label>
+              {/* Compact Image Previews */}
+              {postImages.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {postImages.map((imgSrc, index) => (
+                    <div
+                      key={index}
+                      className="group relative h-14 w-16 rounded-md overflow-hidden border border-black/15 bg-black/5"
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={`Uploaded preview ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSingleImage(index)}
+                        className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white cursor-pointer"
+                        title="Delete this image"
+                      >
+                        <TrashIcon className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Email Notification Toggle */}
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-black/15 bg-black/[0.02] px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-black">
+                    Email Notification
+                  </p>
+                  <p className="text-[11px] text-black/65">
+                    Send this post to all students, alumni, and admins
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sendEmailNotification}
+                  onClick={() => setSendEmailNotification((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                    sendEmailNotification ? "bg-brand" : "bg-black/20"
+                  }`}
+                >
+                  <span
+                    className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
+                      sendEmailNotification ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
               {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-black/15">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-black/15">
                 <button
                   type="button"
                   onClick={() => {
                     setIsCreateModalOpen(false);
                     resetForm();
                   }}
-                  className="px-4 py-2.5 text-xs font-heading font-bold text-black hover:bg-black/5 rounded-md transition cursor-pointer"
+                  className="px-4 py-2 text-xs font-heading font-bold text-black hover:bg-black/5 rounded-md transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -736,7 +658,7 @@ export default function AdminPostsScreen() {
 
       {/* VIEW POST DETAILS MODAL */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-lg w-full p-6 sm:p-7 space-y-4 animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <span className="text-xs font-heading font-bold text-black bg-brand/15 px-2.5 py-1 rounded-md border border-brand/60">
@@ -751,17 +673,11 @@ export default function AdminPostsScreen() {
               </button>
             </div>
 
-            {/* Category & Language Badges */}
+            {/* Category Badge */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-heading font-bold text-black bg-brand/15 px-2.5 py-1 rounded-md border border-brand/60">
                 {selectedPost.category || "Post"}
               </span>
-              {selectedPost.language && (
-                <span className="text-xs font-semibold text-black bg-black/5 px-2.5 py-1 rounded-md border border-black/15 flex items-center gap-1">
-                  <LanguageIcon className="w-3.5 h-3.5 text-black/65 shrink-0" />
-                  <span>{selectedPost.language}</span>
-                </span>
-              )}
             </div>
 
             {/* Video Player if uploaded */}

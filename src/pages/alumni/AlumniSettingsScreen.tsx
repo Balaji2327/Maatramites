@@ -986,7 +986,7 @@ export default function AlumniSettingsScreen() {
 
       {/* CHANGE EMAIL MODAL */}
       {showEmailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-brand/60 shadow-sm max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <h3 className="font-heading font-bold text-base text-black">Change Login Email</h3>
@@ -1034,7 +1034,7 @@ export default function AlumniSettingsScreen() {
 
       {/* CHANGE PASSWORD MODAL */}
       {showPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-brand/60 shadow-sm max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <h3 className="font-heading font-bold text-base text-black">Change Password</h3>
@@ -1119,7 +1119,7 @@ export default function AlumniSettingsScreen() {
 
       {/* 2FA SETUP MODAL (QR CODE) */}
       {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-brand/60 shadow-sm max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <h3 className="font-heading font-bold text-base text-black">Set Up Authenticator App</h3>

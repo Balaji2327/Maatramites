@@ -727,7 +727,7 @@ export default function StudentAcademicScreen() {
 
       {/* ================= MULTI-STEP ADD / EDIT MARKS MODAL ================= */}
       {showMarkModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-xl w-full p-6 sm:p-7 space-y-5 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
 
             {/* Modal Header */}

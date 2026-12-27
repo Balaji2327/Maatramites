@@ -616,7 +616,7 @@ export default function AdminStudentsScreen() {
 
       {/* Student Details & Academics Modal */}
       {selectedStudent && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-3xl w-full p-6 sm:p-7 shadow-sm space-y-5 max-h-[92vh] overflow-y-auto">
             
             {/* Modal Header */}
@@ -794,7 +794,7 @@ export default function AdminStudentsScreen() {
       {/* Assign Anchor Modal */}
       {isAssignAnchorModalOpen && selectedCollege && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4"
           onClick={() => setIsAssignAnchorModalOpen(false)}
         >
           <div

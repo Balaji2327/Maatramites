@@ -754,7 +754,7 @@ export default function AlumniAnchorScreen() {
       {/* Create Group / Class Popup Modal */}
       {isCreateGroupModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4"
           onClick={() => setIsCreateGroupModalOpen(false)}
         >
           <div
@@ -903,7 +903,7 @@ export default function AlumniAnchorScreen() {
       {/* Register as Anchor Popup Modal */}
       {isRegisterModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4"
           onClick={() => setIsRegisterModalOpen(false)}
         >
           <form
@@ -1002,7 +1002,7 @@ export default function AlumniAnchorScreen() {
       {/* Student Personal & Academic Details Modal */}
       {selectedStudent && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4"
           onClick={() => setSelectedStudent(null)}
         >
           <div
@@ -1320,7 +1320,7 @@ export default function AlumniAnchorScreen() {
       {/* Document Preview Modal */}
       {previewDoc && (
         <div
-          className="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60]  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4"
           onClick={() => setPreviewDoc(null)}
         >
           <div

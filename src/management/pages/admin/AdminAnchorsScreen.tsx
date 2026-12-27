@@ -29,31 +29,42 @@ export default function AdminAnchorsScreen() {
   const [toastMessage, setToastMessage] = useState("");
 
   useEffect(() => {
-    const cached = getAdminCachedData<any[]>("students");
-    if (cached) setStudents(cached);
+    const cachedStudents = getAdminCachedData<any[]>("students");
+    if (cachedStudents) setStudents(cachedStudents);
+    const cachedAnchors = getAdminCachedData<any[]>("anchor_requests");
+    if (cachedAnchors) {
+      setAnchorRequests(cachedAnchors);
+      setHasLoadedAnchors(true);
+    }
     if (!getAdminToken()) {
       router.replace("/admin/login");
     }
   }, [router]);
 
   const fetchAll = async () => {
-    try {
-      const [studRes, anchorRes] = await Promise.all([
-        adminApi.getStudents(),
-        adminApi.getAnchorRequests(),
-      ]);
-      if (studRes?.success && Array.isArray(studRes.data)) {
-        setStudents(studRes.data);
-        setAdminCachedData("students", studRes.data);
-      }
-      if (anchorRes?.success && anchorRes.data) {
-        setAnchorRequests(anchorRes.data.requests || []);
-      }
-    } catch (err) {
-      console.error("Error loading anchor management data:", err);
-    } finally {
-      setHasLoadedAnchors(true);
-    }
+    const anchorsPromise = adminApi
+      .getAnchorRequests()
+      .then((anchorRes) => {
+        if (anchorRes?.success && anchorRes.data) {
+          const list = anchorRes.data.requests || [];
+          setAnchorRequests(list);
+          setAdminCachedData("anchor_requests", list);
+        }
+      })
+      .catch((err) => console.error("Error loading anchor requests:", err))
+      .finally(() => setHasLoadedAnchors(true));
+
+    const studentsPromise = adminApi
+      .getStudents()
+      .then((studRes) => {
+        if (studRes?.success && Array.isArray(studRes.data)) {
+          setStudents(studRes.data);
+          setAdminCachedData("students", studRes.data);
+        }
+      })
+      .catch((err) => console.error("Error loading students:", err));
+
+    await Promise.all([anchorsPromise, studentsPromise]);
   };
 
   useEffect(() => {

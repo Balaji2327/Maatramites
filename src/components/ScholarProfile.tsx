@@ -405,7 +405,7 @@ export default function ScholarProfile({ endpoint }: { endpoint: string }) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="scholar-doc-preview-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in duration-150"
           onClick={() => setPreviewDoc(null)}
         >
           <div

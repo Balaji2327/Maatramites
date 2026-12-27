@@ -250,7 +250,7 @@ export default function AdminAlumniScreen() {
 
       {/* Alumni Details Modal */}
       {selectedAlumni && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50  bg-black/45 backdrop-blur-sm !m-0 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-sm space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-black/15">
               <div className="flex items-center gap-3">

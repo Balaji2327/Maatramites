@@ -171,7 +171,7 @@ export default function AdminCollegesScreen() {
 
       {/* ADD COLLEGE MODAL */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <h3 className="font-heading font-bold text-base text-black">Add Partner College</h3>

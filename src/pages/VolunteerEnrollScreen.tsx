@@ -105,7 +105,7 @@ function UploadPreview({ url, title, onClose }: { url: string; title: string; on
   return (
     <dialog ref={dialog} aria-labelledby="upload-preview-title" onCancel={onClose}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-2xl max-h-[90vh] rounded-xl border border-black/15 bg-white p-0 shadow-sm backdrop:bg-black/70">
+      className="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-2xl max-h-[90vh] rounded-xl border border-black/15 bg-white p-0 shadow-sm  backdrop:bg-black/50 backdrop:backdrop-blur-sm">
       <div className="flex max-h-[90vh] flex-col overflow-hidden">
         <header className="p-4 sm:p-5 border-b border-black/15 flex items-center justify-between bg-black/5">
           <div className="flex items-center gap-2">
@@ -2357,7 +2357,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
       {/* POPUP: REGISTER VOLUNTEER MODAL */}
       {/* ========================================================================= */}
       {isRegisterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-black/15 flex items-center justify-between shrink-0 bg-white">
@@ -2540,7 +2540,7 @@ export default function VolunteerEnrollScreen({ role }: VolunteerScreenProps) {
       )}
 
       {isPhysicalVerificationVolunteer && isAvailabilityModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-black/15 flex items-center justify-between bg-white">
               <div className="flex items-center gap-2">

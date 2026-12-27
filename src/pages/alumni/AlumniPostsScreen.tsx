@@ -316,7 +316,7 @@ export default function AlumniPostsScreen() {
 
       {/* DETAIL VIEW MODAL */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4 overflow-y-auto">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-3 border-b border-black/15">
               <div className="flex items-center gap-2">
@@ -375,7 +375,7 @@ export default function AlumniPostsScreen() {
 
       {/* Share Alumni Post Modal */}
       {isNewPostModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in">
           <div className="w-full max-w-lg bg-white rounded-xl border border-black/15 p-6 shadow-sm space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-black/15 pb-3">
               <div>

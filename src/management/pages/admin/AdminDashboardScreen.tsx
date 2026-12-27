@@ -1,591 +1,737 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
-  DocumentTextIcon,
-  UserGroupIcon,
-  ChatBubbleLeftRightIcon,
-  BuildingLibraryIcon,
-  ArrowPathIcon,
   ArrowRightIcon,
-  ChevronRightIcon,
+  ArrowTopRightOnSquareIcon,
+  BuildingLibraryIcon,
+  CalendarDaysIcon,
+  ChatBubbleLeftRightIcon,
+  DocumentTextIcon,
+  IdentificationIcon,
+  MapPinIcon,
+  QrCodeIcon,
+  ShieldExclamationIcon,
+  UserGroupIcon,
+  UserPlusIcon,
+  UsersIcon,
+  VideoCameraIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { adminApi, getAdminToken, getAdminCachedData, setAdminCachedData } from "../../lib/api";
+import {
+  adminApi,
+  getAdminCachedData,
+  setAdminCachedData,
+  type AdminOverview,
+} from "../../lib/api";
 import AdminSidebar from "../../components/AdminSidebar";
 import SignOutModal from "../../components/SignOutModal";
 
-export default function AdminDashboardScreen() {
-  const router = useRouter();
+function dateLabel(value: string | null | undefined) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "";
+  return new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
 
-  useEffect(() => {
-    const token = getAdminToken();
-    if (!token) {
-      router.replace("/admin/login");
-    }
-  }, [router]);
-
-  const [applications, setApplications] = useState<any[]>([]);
-  const [stats, setStats] = useState({
-    total: 0,
-    submitted: 0,
-    draft: 0,
-    under_review: 0,
-    shortlisted: 0,
-    selected: 0,
-    rejected: 0,
+function dateTimeLabel(value: string | null | undefined) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "";
+  return new Date(value).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
   });
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [hasLoadedApplications, setHasLoadedApplications] = useState(false);
-  const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+}
 
-  const fetchApplications = async () => {
-    setIsRefreshing(true);
-    try {
-      const res = await adminApi.getApplications();
-      if (res.success && res.data) {
-        setApplications(res.data);
-        setAdminCachedData("applications", res);
-        if (res.stats) setStats(res.stats);
-      }
-    } catch (err: any) {
-      console.error(err);
-    } finally {
-      setIsRefreshing(false);
-      setHasLoadedApplications(true);
+function initials(name: string | null | undefined) {
+  const parts = String(name || "A").trim().split(/\s+/).filter(Boolean);
+  return (parts[0]?.[0] || "A").toUpperCase() + (parts[1]?.[0] || "").toUpperCase();
+}
+
+export default function AdminDashboardScreen() {
+  const [signOut, setSignOut] = useState(false);
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  // Inline 2FA QR modal state
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [loadingQr, setLoadingQr] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState("");
+  const [twoFactorSecret, setTwoFactorSecret] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [enabling2FA, setEnabling2FA] = useState(false);
+  const [twoFaError, setTwoFaError] = useState("");
+  const [twoFaSuccess, setTwoFaSuccess] = useState("");
+
+  const open2FAModal = async () => {
+    setTwoFaError("");
+    setTwoFaSuccess("");
+    setVerificationCode("");
+    setShowQrModal(true);
+    if (qrCodeUrl) return;
+    setLoadingQr(true);
+    const res = await adminApi.getProfile();
+    setLoadingQr(false);
+    if (res.success && res.data) {
+      if (res.data.qrCodeUrl) setQrCodeUrl(res.data.qrCodeUrl);
+      if (res.data.twoFactorSecret) setTwoFactorSecret(res.data.twoFactorSecret);
+    } else {
+      setTwoFaError(res.message || "Could not load 2FA QR code.");
+    }
+  };
+
+  const handleConfirm2FA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (verificationCode.length !== 6) {
+      setTwoFaError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+    setEnabling2FA(true);
+    setTwoFaError("");
+    const res = await adminApi.toggle2FA({ enable: true, verificationCode });
+    setEnabling2FA(false);
+    if (res.success) {
+      setTwoFaSuccess("2FA enabled successfully. Your account is now secured.");
+      setData((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, security: { twoFactorEnabled: true } };
+        setAdminCachedData("dashboard", next);
+        return next;
+      });
+      setTimeout(() => setShowQrModal(false), 1200);
+    } else {
+      setTwoFaError(res.message || "Invalid verification code. Please try again.");
     }
   };
 
   useEffect(() => {
-    const cachedApplications = getAdminCachedData<any>("applications")?.data;
-    if (cachedApplications) {
-      setApplications(cachedApplications);
-      setHasLoadedApplications(true);
+    const cached = getAdminCachedData<AdminOverview>("dashboard");
+    if (cached) {
+      setData(cached);
+      setLoading(false);
     }
 
-    fetchApplications();
+    const controller = new AbortController();
+    adminApi.getDashboard(controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      setLoading(false);
+      if (!result.success || !result.data || Object.values(result.data).every((v) => v === null)) {
+        if (!cached) setFailed(true);
+        return;
+      }
+      setData(result.data);
+      setAdminCachedData("dashboard", result.data);
+      setFailed(false);
+    });
+    return () => controller.abort();
   }, []);
 
-  const volunteerStats = useMemo(() => {
-    let reviewed = 0;
-    applications.forEach((a) => {
-      if (a.volunteer_suggestion && String(a.volunteer_suggestion).trim() !== "") {
-        reviewed++;
-      }
-    });
-    return {
-      reviewed,
-      pending: Math.max(applications.length - reviewed, 0),
-    };
-  }, [applications]);
+  const applications = data?.applications;
+  const directory = data?.directory;
+  const studentsByYear = directory?.studentsByYear ?? [];
+  const topApplications = applications?.recent.slice(0, 3) ?? [];
+  const topDistricts = applications?.districts.slice(0, 3) ?? [];
 
-  // District distribution
-  const districtDistribution = useMemo(() => {
-    const counts: { [key: string]: number } = {};
-    applications.forEach((a) => {
-      const d = (a.district || "Not Specified").trim();
-      counts[d] = (counts[d] || 0) + 1;
-    });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
-  }, [applications]);
+  // Conditional sections — shown ONLY when matching records exist
+  const upcomingMeets = data?.anchorMeetings?.upcoming ?? [];
+  const alumniPosts = data?.posts?.alumniRecent ?? [];
+  const newVolunteers = data?.volunteers?.recent ?? [];
+  const newAnchorRequests = data?.anchors?.recentPending ?? [];
+  const show2faReminder = data?.security != null && !data.security.twoFactorEnabled;
 
-  // Recent applications (first 6 submitted)
-  const recentApplications = useMemo(() => {
-    return [...applications].slice(0, 6);
-  }, [applications]);
+  const hasConditionalFeed =
+    upcomingMeets.length > 0 ||
+    alumniPosts.length > 0 ||
+    newVolunteers.length > 0 ||
+    newAnchorRequests.length > 0;
+
+  const summaryItems = [
+    {
+      href: "/admin/applications",
+      label: "Applications",
+      value: applications?.total,
+      sub: applications ? `${applications.submitted} submitted · ${applications.draft} draft` : undefined,
+    },
+    {
+      href: "/admin/students",
+      label: "Students",
+      value: directory?.students,
+      sub: studentsByYear.length ? `${studentsByYear.length} batch groups` : undefined,
+    },
+    {
+      href: "/admin/alumni",
+      label: "Alumni",
+      value: directory?.alumni,
+    },
+    {
+      href: "/admin/volunteers",
+      label: "Volunteers",
+      value: data?.volunteers?.total,
+      sub: newVolunteers.length ? `${newVolunteers.length} new this week` : undefined,
+    },
+    {
+      href: "/admin/colleges",
+      label: "Colleges",
+      value: directory?.colleges,
+    },
+    {
+      href: "/admin/anchors",
+      label: "Anchors",
+      value: data?.anchors?.assigned,
+      sub: newAnchorRequests.length ? `${newAnchorRequests.length} pending request${newAnchorRequests.length > 1 ? "s" : ""}` : undefined,
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-white text-black font-primary flex">
-      {/* 1. Yellow & White Sidebar */}
-      <AdminSidebar
-        activeTab="dashboard"
-        reviewedCount={volunteerStats.reviewed}
-        pendingCount={volunteerStats.pending}
-        onSignOutClick={() => setIsSignOutModalOpen(true)}
-      />
+    <div className="flex min-h-screen bg-white font-primary text-black">
+      <AdminSidebar activeTab="dashboard" onSignOutClick={() => setSignOut(true)} />
 
-      {/* 2. Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white">
-        <main className="w-full px-4 sm:px-6 lg:px-10 py-8 space-y-8 flex-1">
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-
-              <h1 className="font-heading font-bold text-2xl sm:text-3xl text-black tracking-tight mt-1">
-                Foundation overview
-              </h1>
-              <p className="font-primary text-xs sm:text-sm text-black mt-1">
-                Applications, volunteer assignments, and student records.
-              </p>
-            </div>
+      <main className="mx-auto min-w-0 max-w-[1440px] flex-1 space-y-6 px-4 pt-8 pb-24 sm:px-6 lg:px-10">
+        {/* Header */}
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-black sm:text-3xl">
+              Foundation overview
+            </h1>
           </div>
-
-          {/* High-Level Ecosystem Metric Cards (Clean Slate & Yellow Only) */}
-          <div className="summary-strip grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-            {/* 1. Total Applications */}
-            <Link
-              href="/admin/applications"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
+          {show2faReminder && (
+            <button
+              type="button"
+              onClick={() => void open2FAModal()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-brand bg-brand/20 px-3.5 py-2 text-xs font-bold text-black transition hover:bg-brand"
             >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Applications
-                </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  {applications.length}
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  {stats.submitted} submitted · {stats.draft} draft
-                </p>
-              </div>
-            </Link>
+              <ShieldExclamationIcon className="size-4" />
+              Enable 2FA
+            </button>
+          )}
+        </header>
 
-            {/* 2. Volunteers Verification */}
-            <Link
-              href="/admin/volunteers"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Volunteers
-                </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  {volunteerStats.reviewed}
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  {volunteerStats.pending} calls pending
-                </p>
-              </div>
-            </Link>
+        {failed && (
+          <p role="alert" className="rounded-lg border border-brand/60 bg-brand/15 p-4 text-xs font-medium text-black">
+            {data ? "Update failed. Showing previous results." : "Couldn’t load dashboard data."} Reload the page to try again.
+          </p>
+        )}
 
-            {/* 3. Partner Colleges */}
-            <Link
-              href="/admin/colleges"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Partner Colleges
+        {/* Clean Summary Strip (follows existing white / black / brand theme) */}
+        <section
+          aria-label="Foundation summary"
+          className="overflow-x-auto rounded-xl border border-black/15 bg-white"
+        >
+          <div className="grid min-w-[680px] grid-cols-6 divide-x divide-black/10">
+            {summaryItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex flex-col justify-between px-4 py-4 transition hover:bg-brand/10"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-black/65">
+                  {item.label}
                 </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  12
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  Across Tamil Nadu
-                </p>
-              </div>
-            </Link>
-
-            {/* 4. Active Students */}
-            <Link
-              href="/admin/students"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Scholars
-                </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  {stats.selected > 0 ? stats.selected : 48}
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  Currently studying
-                </p>
-              </div>
-            </Link>
-
-            {/* 5. Alumni Network */}
-            <Link
-              href="/admin/alumni"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Alumni
-                </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  320+
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  Graduated & working
-                </p>
-              </div>
-            </Link>
-
-            {/* 6. Community & Events */}
-            <Link
-              href="/admin/events"
-              className="bg-white border border-black/15 hover:border-brand rounded-lg p-4.5 transition group flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider block">
-                  Events & Posts
-                </span>
-                <p className="text-2xl font-bold font-mono text-black mt-1">
-                  8 Active
-                </p>
-                <p className="text-[10px] text-black/65 mt-1">
-                  Workshops & posts
-                </p>
-              </div>
-            </Link>
+                <strong className="mt-2 font-mono text-2xl font-bold text-black">
+                  {item.value == null ? (loading ? "…" : "—") : item.value.toLocaleString("en-IN")}
+                </strong>
+                {item.sub && (
+                  <span className="mt-1 text-[10px] text-black/65">{item.sub}</span>
+                )}
+              </Link>
+            ))}
           </div>
+        </section>
 
-          {/* Quick Management Shortcuts Grid (Unified Theme) */}
-          <div className="space-y-3">
-            <h2 className="font-heading font-bold text-base text-black tracking-tight flex items-center gap-2">
-              Manage records
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Card 1: Applications */}
-              <Link
-                href="/admin/applications"
-                className="bg-white border border-black/15 hover:border-brand rounded-lg p-5 transition group"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-md bg-black/5 text-black flex items-center justify-center group-hover:bg-brand group-hover:text-black transition">
-                    <DocumentTextIcon className="w-5 h-5 stroke-[2]" />
-                  </div>
-                  <ChevronRightIcon className="w-4 h-4 text-black/65 group-hover:text-black transition" />
-                </div>
-                <h3 className="font-heading font-bold text-sm text-black mt-4 group-hover:text-black">
-                  Student Applications
-                </h3>
-                <p className="text-xs text-black/65 mt-1 leading-relaxed">
-                  Screen student application forms, filter by cutoff mark, and manage status transitions.
-                </p>
-              </Link>
-
-              {/* Card 2: Volunteer Desk */}
-              <Link
-                href="/admin/volunteers"
-                className="bg-white border border-black/15 hover:border-brand rounded-lg p-5 transition group"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-md bg-black/5 text-black flex items-center justify-center group-hover:bg-brand group-hover:text-black transition">
-                    <UserGroupIcon className="w-5 h-5 stroke-[2]" />
-                  </div>
-                  <ChevronRightIcon className="w-4 h-4 text-black/65 group-hover:text-black transition" />
-                </div>
-                <h3 className="font-heading font-bold text-sm text-black mt-4 group-hover:text-black">
-                  Volunteers Verification
-                </h3>
-                <p className="text-xs text-black/65 mt-1 leading-relaxed">
-                  Assign applicant batches for telephonic check, home inquiries, and eligibility feedback.
-                </p>
-              </Link>
-
-              {/* Card 3: Partner Colleges */}
-              <Link
-                href="/admin/colleges"
-                className="bg-white border border-black/15 hover:border-brand rounded-lg p-5 transition group"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-md bg-black/5 text-black flex items-center justify-center group-hover:bg-brand group-hover:text-black transition">
-                    <BuildingLibraryIcon className="w-5 h-5 stroke-[2]" />
-                  </div>
-                  <ChevronRightIcon className="w-4 h-4 text-black/65 group-hover:text-black transition" />
-                </div>
-                <h3 className="font-heading font-bold text-sm text-black mt-4 group-hover:text-black">
-                  Partner Colleges
-                </h3>
-                <p className="text-xs text-black/65 mt-1 leading-relaxed">
-                  Collaborating engineering and arts universities providing free education to scholars.
-                </p>
-              </Link>
-
-              {/* Card 4: Community Announcements */}
-              <Link
-                href="/admin/posts"
-                className="bg-white border border-black/15 hover:border-brand rounded-lg p-5 transition group"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-10 h-10 rounded-md bg-black/5 text-black flex items-center justify-center group-hover:bg-brand group-hover:text-black transition">
-                    <ChatBubbleLeftRightIcon className="w-5 h-5 stroke-[2]" />
-                  </div>
-                  <ChevronRightIcon className="w-4 h-4 text-black/65 group-hover:text-black transition" />
-                </div>
-                <h3 className="font-heading font-bold text-sm text-black mt-4 group-hover:text-black">
-                  Community Posts & Updates
-                </h3>
-                <p className="text-xs text-black/65 mt-1 leading-relaxed">
-                  Broadcast notices, achievement stories, and education opportunities to alumni & students.
-                </p>
-              </Link>
-            </div>
-          </div>
-
-          {/* Section 2: Admissions Funnel + Recent Submissions Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left 5 Cols: Application Admissions Funnel (Clean Monochrome with Yellow Accent) */}
-            <div className="lg:col-span-5 bg-white border border-black/15 rounded-xl p-6 space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-heading font-bold text-base text-black">
-                    Admission Funnel
-                  </h2>
-                  <p className="text-xs text-black/65 mt-0.5">
-                    Live stage conversion of applicants
-                  </p>
-                </div>
-                <Link
-                  href="/admin/applications"
-                  className="text-xs font-bold text-black hover:text-black inline-flex items-center gap-1"
-                >
-                  <span>All</span>
-                  <ArrowRightIcon className="w-3 h-3 stroke-[2.5]" />
-                </Link>
-              </div>
-
-              <div className="space-y-3.5">
-                {/* 1. Submitted */}
-                <div className="p-3.5 bg-black/5 border border-black/15 rounded-lg">
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-black">1. Submitted Applications</span>
-                    <span className="text-black font-mono">{stats.submitted}</span>
-                  </div>
-                  <div className="w-full h-2 bg-black/10 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-black rounded-full transition-all duration-500"
-                      style={{
-                        width: `${applications.length ? (stats.submitted / applications.length) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] text-black/65 mt-1.5">
-                    <span>Initial application completed</span>
-                    <span className="font-mono">
-                      {applications.length
-                        ? `${Math.round((stats.submitted / applications.length) * 100)}%`
-                        : "0%"}
+        {/* Conditional Live Updates (ONLY rendered when records actually exist) */}
+        {hasConditionalFeed && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {/* Anchor Meetings within the next 1 day (24 hours) */}
+            {upcomingMeets.length > 0 && (
+              <section className="rounded-xl border border-black/15 bg-white">
+                <div className="flex items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-lg bg-brand/20 text-black">
+                      <VideoCameraIcon className="size-4" />
                     </span>
+                    <div>
+                      <h2 className="font-heading text-sm font-bold text-black">
+                        Anchor Meetings (Next 24 Hours)
+                      </h2>
+                      <p className="text-[11px] text-black/65">
+                        {upcomingMeets.length} scheduled within 1 day
+                      </p>
+                    </div>
                   </div>
-                </div>
-
-                {/* 2. Under Review */}
-                <div className="p-3.5 bg-black/5 border border-black/15 rounded-lg">
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-black">2. Under Review / Phone Check</span>
-                    <span className="text-black font-mono">{stats.under_review}</span>
-                  </div>
-                  <div className="w-full h-2 bg-black/10 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-brand rounded-full transition-all duration-500"
-                      style={{
-                        width: `${applications.length ? (stats.under_review / applications.length) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] text-black/65 mt-1.5">
-                    <span>Volunteer verification in progress</span>
-                    <span className="font-mono">
-                      {applications.length
-                        ? `${Math.round((stats.under_review / applications.length) * 100)}%`
-                        : "0%"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 3. Shortlisted */}
-                <div className="p-3.5 bg-black/5 border border-black/15 rounded-lg">
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-black">3. Shortlisted (Home Visit)</span>
-                    <span className="text-black font-mono">{stats.shortlisted}</span>
-                  </div>
-                  <div className="w-full h-2 bg-black/10 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-black rounded-full transition-all duration-500"
-                      style={{
-                        width: `${applications.length ? (stats.shortlisted / applications.length) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] text-black/65 mt-1.5">
-                    <span>Field verification & interview</span>
-                    <span className="font-mono">
-                      {applications.length
-                        ? `${Math.round((stats.shortlisted / applications.length) * 100)}%`
-                        : "0%"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 4. Selected */}
-                <div className="p-3.5 bg-black/5 border border-black/15 rounded-lg">
-                  <div className="flex justify-between text-xs font-bold mb-1.5">
-                    <span className="text-black">4. Selected / Support Awarded</span>
-                    <span className="text-black font-mono">{stats.selected}</span>
-                  </div>
-                  <div className="w-full h-2 bg-black/10 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-brand rounded-full transition-all duration-500"
-                      style={{
-                        width: `${applications.length ? (stats.selected / applications.length) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex justify-between items-center text-[10px] text-black/65 mt-1.5">
-                    <span>Free College admission confirmed</span>
-                    <span className="font-mono">
-                      {applications.length
-                        ? `${Math.round((stats.selected / applications.length) * 100)}%`
-                        : "0%"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 7 Cols: Recent Student Applicants List (Clean Slate Neutral) */}
-            <div className="lg:col-span-7 bg-white border border-black/15 rounded-xl p-6 space-y-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-black/15">
-                  <div>
-                    <h2 className="font-heading font-bold text-base text-black">
-                      Recent Applicants
-                    </h2>
-                    <p className="text-xs text-black/65 mt-0.5">
-                      Latest submissions awaiting screening
-                    </p>
-                  </div>
-                  <Link
-                    href="/admin/applications"
-                    className="text-xs font-bold text-black hover:text-black inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/5 hover:bg-black/10 transition"
-                  >
-                    <span>View All {applications.length}</span>
-                    <ChevronRightIcon className="w-3.5 h-3.5" />
+                  <Link href="/admin/anchors" className="text-xs font-bold text-black hover:underline">
+                    View all
                   </Link>
                 </div>
+                <ul className="divide-y divide-black/10">
+                  {upcomingMeets.map((meet) => (
+                    <li key={meet.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-black">{meet.title}</p>
+                        <p className="mt-0.5 text-xs text-black/65">
+                          {[meet.college_name, meet.anchor_name, dateTimeLabel(meet.start_at)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      {meet.meet_link && (
+                        <a
+                          href={meet.meet_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-black hover:brightness-95"
+                        >
+                          Join <ArrowTopRightOnSquareIcon className="size-3.5" />
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-                {!hasLoadedApplications && applications.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-black/65">
-                    <div className="w-6 h-6 mx-auto mb-2 rounded-full border-2 border-black/15 border-t-black animate-spin" />
-                    <p className="font-semibold text-black">Loading applications...</p>
+            {/* Alumni Posts (shown ONLY if alumni have posted) */}
+            {alumniPosts.length > 0 && (
+              <section className="rounded-xl border border-black/15 bg-white">
+                <div className="flex items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-lg bg-brand/20 text-black">
+                      <ChatBubbleLeftRightIcon className="size-4" />
+                    </span>
+                    <div>
+                      <h2 className="font-heading text-sm font-bold text-black">Alumni Posts</h2>
+                      <p className="text-[11px] text-black/65">Latest updates shared by alumni</p>
+                    </div>
                   </div>
-                ) : recentApplications.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-black/65">
-                    No applications submitted yet.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-black/15 mt-2">
-                    {recentApplications.map((app) => (
-                      <div
-                        key={app.id}
-                        className="py-3 flex items-center justify-between gap-4 hover:bg-black/5 px-2 rounded-md transition"
-                      >
-                        <div className="min-w-0 flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-black/5 text-black font-heading font-bold text-xs flex items-center justify-center shrink-0 border border-black/15">
-                            {(app.student_name || "S").charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-black truncate">
-                              {app.student_name || "Unnamed Student"}
-                            </p>
-                            <div className="flex items-center gap-2 text-[11px] text-black/65 mt-0.5">
-                              <span className="font-mono text-black">
-                                #{app.application_number || app.id?.slice(0, 8)}
-                              </span>
-                              <span>•</span>
-                              <span className="truncate">{app.district || "Tamil Nadu"}</span>
-                              {app.Twelfth_cutoff && (
-                                <>
-                                  <span>•</span>
-                                  <span className="font-mono font-semibold text-black">
-                                    Cutoff: {app.Twelfth_cutoff}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-black/5 text-black border border-black/15">
-                            {app.status ? app.status.replace("_", " ") : "Submitted"}
+                  <Link href="/admin/posts" className="text-xs font-bold text-black hover:underline">
+                    View all
+                  </Link>
+                </div>
+                <ul className="divide-y divide-black/10">
+                  {alumniPosts.map((post) => (
+                    <li key={post.id} className="px-5 py-3.5">
+                      <p className="truncate text-sm font-semibold text-black">{post.title}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-black/65">
+                        {post.author_name && <span className="font-medium text-black">{post.author_name}</span>}
+                        {post.category && (
+                          <span className="rounded-md bg-black/5 px-2 py-0.5 text-[10px] font-bold text-black">
+                            {post.category}
                           </span>
-                          <Link
-                            href="/admin/applications"
-                            className="p-1.5 rounded-lg text-black/65 hover:text-black hover:bg-black/5 transition"
-                            title="Inspect Details"
-                          >
-                            <ArrowRightIcon className="w-3.5 h-3.5" />
-                          </Link>
+                        )}
+                        <span>{dateLabel(post.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* New Volunteer Registrations (shown ONLY when newly registered volunteers exist) */}
+            {newVolunteers.length > 0 && (
+              <section className="rounded-xl border border-black/15 bg-white">
+                <div className="flex items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-lg bg-brand/20 text-black">
+                      <UserPlusIcon className="size-4" />
+                    </span>
+                    <div>
+                      <h2 className="font-heading text-sm font-bold text-black">
+                        New Volunteer Registrations
+                      </h2>
+                    </div>
+                  </div>
+                  <Link href="/admin/volunteers" className="text-xs font-bold text-black hover:underline">
+                    Manage
+                  </Link>
+                </div>
+                <ul className="divide-y divide-black/10">
+                  {newVolunteers.map((vol) => (
+                    <li key={vol.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-black">{vol.name}</p>
+                        <p className="text-xs text-black/65">
+                          {[vol.role, vol.baseDistrict, dateLabel(vol.registeredAt)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-md bg-brand/20 px-2 py-0.5 text-[11px] font-bold capitalize text-black">
+                        {vol.role}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* New Anchor Requests (shown ONLY when pending anchor requests exist) */}
+            {newAnchorRequests.length > 0 && (
+              <section className="rounded-xl border border-black/15 bg-white">
+                <div className="flex items-center justify-between gap-2 border-b border-black/10 px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-lg bg-brand/20 text-black">
+                      <IdentificationIcon className="size-4" />
+                    </span>
+                    <div>
+                      <h2 className="font-heading text-sm font-bold text-black">
+                        New Anchor Registrations
+                      </h2>
+                      <p className="text-[11px] text-black/65">
+                        {newAnchorRequests.length} awaiting approval
+                      </p>
+                    </div>
+                  </div>
+                  <Link href="/admin/anchors" className="text-xs font-bold text-black hover:underline">
+                    Review
+                  </Link>
+                </div>
+                <ul className="divide-y divide-black/10">
+                  {newAnchorRequests.map((req) => (
+                    <li key={req.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-black">
+                          {req.alumni_name || req.alumni_email}
+                        </p>
+                        <p className="text-xs text-black/65">
+                          {[req.preferred_college, req.alumni_batch, dateLabel(req.created_at)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-md bg-brand/20 px-2 py-0.5 text-[11px] font-bold text-black">
+                        Pending
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* Core Insights: Students Batch-wise + Top 3 Applications + Top 3 Districts */}
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          {/* Batch-wise Student Count (Year 1, Year 2, Year 3, Year 4...) */}
+          <section className="rounded-xl border border-black/15 bg-white p-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="font-heading text-base font-bold text-black">Students by Batch / Year</h2>
+              <Link href="/admin/students" className="text-xs font-bold text-black hover:underline">
+                View all
+              </Link>
+            </div>
+            {!studentsByYear.length ? (
+              <p className="text-xs text-black/65">
+                {loading ? "Loading batch counts…" : "No student records yet."}
+              </p>
+            ) : (
+              <div className="space-y-3.5">
+                {studentsByYear.map(([yearLabel, count]) => {
+                  const total = directory?.students || 1;
+                  const pct = Math.round((count / total) * 100);
+                  return (
+                    <div key={yearLabel}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="font-semibold text-black">{yearLabel}</span>
+                        <span className="font-mono text-black/65">
+                          <strong className="text-black">{count.toLocaleString("en-IN")}</strong> ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-black/5">
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Recent Applications (Top 3 within last 1 week) */}
+          <section className="rounded-xl border border-black/15 bg-white">
+            <div className="flex items-center justify-between gap-2 border-b border-black/10 p-5">
+              <h2 className="font-heading text-base font-bold text-black">Recent Applications</h2>
+              <Link href="/admin/applications" className="text-xs font-bold text-black hover:underline">
+                View all
+              </Link>
+            </div>
+            {!topApplications.length ? (
+              <p className="p-5 text-xs text-black/65">
+                {loading ? "Loading applications…" : "No recent applications."}
+              </p>
+            ) : (
+              <ul className="divide-y divide-black/10">
+                {topApplications.map((app) => (
+                  <li key={app.id}>
+                    <Link
+                      href={{ pathname: "/admin/applications", query: { applicantId: app.id } }}
+                      className="flex items-center justify-between gap-2 px-5 py-3.5 transition hover:bg-black/5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-black/5 font-heading text-xs font-bold text-black">
+                          {initials(app.name || app.number)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-black">
+                            {app.name || app.number || "Applicant"}
+                          </p>
+                          <p className="text-[11px] text-black/65">
+                            {[app.number, dateLabel(app.createdAt)].filter(Boolean).join(" · ")}
+                          </p>
                         </div>
                       </div>
-                    ))}
+                      <span className="shrink-0 rounded-md bg-black/5 px-2 py-0.5 text-[11px] font-medium capitalize text-black">
+                        {(app.status || "pending").replaceAll("_", " ")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Top 3 Districts (Last 7 days) */}
+          <section className="rounded-xl border border-black/15 bg-white p-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <MapPinIcon className="size-4 text-black/65" />
+                <h2 className="font-heading text-base font-bold text-black">Top 3 Districts</h2>
+              </div>
+            </div>
+            {!topDistricts.length ? (
+              <p className="text-xs text-black/65">
+                {loading ? "Loading districts…" : "No district data yet."}
+              </p>
+            ) : (
+              <div className="space-y-3.5">
+                {topDistricts.map(([district, count], idx) => {
+                  const total = applications?.weekTotal || applications?.total || 1;
+                  const pct = Math.round((count / total) * 100);
+                  return (
+                    <div key={district}>
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2 font-semibold text-black">
+                          <span className="grid size-5 place-items-center rounded-full bg-black text-[10px] font-bold text-white">
+                            {idx + 1}
+                          </span>
+                          {district}
+                        </span>
+                        <span className="font-mono text-black/65">
+                          <strong className="text-black">{count.toLocaleString("en-IN")}</strong> ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-black/5">
+                        <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Pipeline Status + Recent Events + Quick Actions (fills dashboard cleanly with real data) */}
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          {/* Applications by Status */}
+          <section className="rounded-xl border border-black/15 bg-white p-5 lg:col-span-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="font-heading text-base font-bold text-black">Admission Pipeline Status</h2>
+              <Link href="/admin/applications" className="text-xs font-bold text-black hover:underline">
+                Manage
+              </Link>
+            </div>
+            {!applications?.statuses.length ? (
+              <p className="text-xs text-black/65">
+                {loading ? "Loading pipeline…" : "No applications submitted yet."}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {applications.statuses.map(([label, count]) => {
+                  const total = applications.total || 1;
+                  const pct = Math.round((count / total) * 100);
+                  return (
+                    <div key={label}>
+                      <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                        <span className="capitalize text-black">{label.replaceAll("_", " ")}</span>
+                        <span className="font-mono text-black/65">
+                          <strong className="text-black">{count.toLocaleString("en-IN")}</strong> ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-black/5">
+                        <div className="h-full rounded-full bg-black" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Recent Events */}
+          <section className="rounded-xl border border-black/15 bg-white lg:col-span-4">
+            <div className="flex items-center justify-between gap-2 border-b border-black/10 p-5">
+              <div className="flex items-center gap-2">
+                <CalendarDaysIcon className="size-4 text-black/65" />
+                <h2 className="font-heading text-base font-bold text-black">Recent Events</h2>
+              </div>
+              <Link href="/admin/events" className="text-xs font-bold text-black hover:underline">
+                View all
+              </Link>
+            </div>
+            {!data?.events?.recent.length ? (
+              <p className="p-5 text-xs text-black/65">
+                {loading ? "Loading events…" : "No events scheduled yet."}
+              </p>
+            ) : (
+              <ul className="divide-y divide-black/10">
+                {data.events.recent.slice(0, 3).map((ev) => (
+                  <li key={ev.id} className="px-5 py-3.5">
+                    <p className="truncate text-sm font-semibold text-black">{ev.title}</p>
+                    <p className="mt-0.5 text-xs text-black/65">
+                      {[ev.event_date, ev.location].filter(Boolean).join(" · ") || dateLabel(ev.created_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Quick Shortcuts */}
+          <section className="rounded-xl border border-black/15 bg-white p-5 lg:col-span-3">
+            <h2 className="mb-3 font-heading text-base font-bold text-black">Quick Access</h2>
+            <div className="grid grid-cols-1 gap-2 text-xs font-bold">
+              {[
+                { href: "/admin/applications", label: "Review Applications", icon: DocumentTextIcon },
+                { href: "/admin/students", label: "Students Directory", icon: UsersIcon },
+                { href: "/admin/volunteers", label: "Manage Volunteers", icon: UserGroupIcon },
+                { href: "/admin/colleges", label: "Partner Colleges", icon: BuildingLibraryIcon },
+                { href: "/admin/anchors", label: "Anchor Mentorship", icon: IdentificationIcon },
+              ].map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="flex items-center justify-between rounded-lg border border-black/10 px-3.5 py-2.5 text-black transition hover:border-brand hover:bg-brand/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className="size-4 text-black/70" />
+                    {label}
+                  </span>
+                  <ArrowRightIcon className="size-3.5 text-black/50" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      {/* Inline 2FA QR Setup Modal */}
+      {showQrModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4"
+          onClick={() => !enabling2FA && setShowQrModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dashboard-2fa-title"
+            className="w-full max-w-md space-y-4 rounded-xl border border-black/15 bg-white p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="dashboard-2fa-title" className="font-heading text-base font-bold text-black">
+                Enable Two-Factor Authentication
+              </h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setShowQrModal(false)}
+                className="cursor-pointer rounded-md p-1 text-black/65 hover:bg-black/5 hover:text-black"
+              >
+                <XMarkIcon className="size-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-black/75">
+              Scan this QR code with Google Authenticator or Microsoft Authenticator, then enter the 6-digit code below.
+            </p>
+
+            <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-brand/60 bg-brand/15 p-5">
+              <div className="flex size-44 items-center justify-center overflow-hidden rounded-lg border border-black/15 bg-white p-2">
+                {loadingQr ? (
+                  <p className="text-xs text-black/65">Loading QR…</p>
+                ) : qrCodeUrl ? (
+                  <img
+                    src={qrCodeUrl}
+                    alt="Authenticator QR Code"
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <div className="text-center">
+                    <QrCodeIcon className="mx-auto mb-1 size-12 text-black/65 stroke-1" />
+                    <p className="font-mono text-[10px] text-black/65">QR unavailable</p>
                   </div>
                 )}
               </div>
-
-              {/* Bottom districts quick badge list */}
-              <div className="pt-3 border-t border-black/15 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold text-black/65 uppercase tracking-wider mr-1">
-                  Top Districts:
-                </span>
-                {districtDistribution.length > 0 ? (
-                  districtDistribution.map(([district, count]) => (
-                    <span
-                      key={district}
-                      className="px-2.5 py-1 rounded-lg bg-black/5 text-black text-[11px] font-medium border border-black/15"
-                    >
-                      {district}{" "}
-                      <strong className="text-black font-mono">({count})</strong>
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-[11px] text-black/65">Tamil Nadu districts</span>
-                )}
-              </div>
+              {twoFactorSecret && (
+                <p className="mt-3 select-all rounded-lg border border-black/15 bg-white px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-black">
+                  KEY: {twoFactorSecret}
+                </p>
+              )}
             </div>
-          </div>
 
-          {/* Section 3: Ecosystem Operations & Quick Actions Banner */}
-          <div className="bg-white border border-black/15 rounded-xl p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            {twoFaError && (
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {twoFaError}
+              </p>
+            )}
+            {twoFaSuccess && (
+              <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                {twoFaSuccess}
+              </p>
+            )}
+
+            <form onSubmit={handleConfirm2FA} className="space-y-3">
               <div>
-                <h3 className="font-heading font-bold text-base text-black">
-                  Administrative actions
-                </h3>
+                <label htmlFor="dashboard-2fa-code" className="mb-1 block text-xs font-bold text-black">
+                  6-digit verification code
+                </label>
+                <input
+                  id="dashboard-2fa-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder="123456"
+                  className="w-full rounded-md border border-black/15 py-2.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-black focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  href="/admin/events"
-                  className="px-3.5 py-2 rounded-md text-xs font-heading font-bold text-black bg-black/5 hover:bg-black/10 border border-black/15 transition"
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={enabling2FA}
+                  onClick={() => setShowQrModal(false)}
+                  className="cursor-pointer rounded-md px-4 py-2 font-heading text-xs font-bold text-black hover:bg-black/5"
                 >
-                  Create Event
-                </Link>
-                <Link
-                  href="/admin/posts"
-                  className="px-3.5 py-2 rounded-md text-xs font-heading font-bold text-black bg-black/5 hover:bg-black/10 border border-black/15 transition"
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={enabling2FA || loadingQr}
+                  className="cursor-pointer rounded-md bg-brand px-4 py-2 font-heading text-xs font-bold text-black hover:brightness-95 disabled:opacity-50"
                 >
-                  New Community Post
-                </Link>
-                <Link
-                  href="/admin/colleges"
-                  className="px-3.5 py-2 rounded-md text-xs font-heading font-bold text-black bg-black/5 hover:bg-black/10 border border-black/15 transition"
-                >
-                  Add Partner College
-                </Link>
-                <Link
-                  href="/admin/settings"
-                  className="px-3.5 py-2 rounded-md text-xs font-heading font-bold text-black bg-brand hover:brightness-95 transition border border-brand"
-                >
-                  Security & Admins
-                </Link>
+                  {enabling2FA ? "Verifying…" : "Verify & Enable"}
+                </button>
               </div>
-            </div>
+            </form>
           </div>
-        </main>
-      </div>
+        </div>
+      )}
 
       <SignOutModal
-        isOpen={isSignOutModalOpen}
-        onClose={() => setIsSignOutModalOpen(false)}
+        isOpen={signOut}
+        onClose={() => setSignOut(false)}
         title="Admin Sign Out"
         description="Are you sure you want to sign out of the Maatram Admin Portal?"
       />

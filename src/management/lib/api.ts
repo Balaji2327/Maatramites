@@ -317,8 +317,99 @@ export function clearAdminToken() {
   }
 }
 
+export interface AdminOverview {
+  applications: {
+    total: number;
+    submitted: number;
+    draft: number;
+    selected: number;
+    rejected: number;
+    statuses: [string, number][];
+    weekTotal?: number;
+    districts: [string, number][];
+    recent: {
+      id: string;
+      name: string | null;
+      number: string | null;
+      status: string | null;
+      createdAt: string | null;
+    }[];
+  } | null;
+  directory: {
+    students: number;
+    alumni: number;
+    colleges: number;
+    studentsByYear: [string, number][];
+  } | null;
+  volunteers: {
+    total: number;
+    recent: {
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      baseDistrict?: string;
+      registeredAt: string | null;
+    }[];
+  } | null;
+  anchors: {
+    assigned: number;
+    pending: number;
+    recentPending: {
+      id: string;
+      alumni_name: string | null;
+      alumni_email: string | null;
+      alumni_batch: string | null;
+      preferred_college: string | null;
+      created_at: string | null;
+    }[];
+  } | null;
+  anchorMeetings: {
+    total: number;
+    upcoming: {
+      id: string;
+      title: string;
+      college_name: string | null;
+      anchor_name: string | null;
+      assigned_year: string | null;
+      meet_month: string | null;
+      meet_link: string | null;
+      start_at: string;
+      end_at: string;
+    }[];
+  } | null;
+  events?: {
+    total: number;
+    recent: {
+      id: string;
+      title: string;
+      event_date?: string | null;
+      event_time?: string | null;
+      location?: string | null;
+      status?: string | null;
+      created_at: string | null;
+    }[];
+  } | null;
+  posts: {
+    total: number;
+    alumniRecent: {
+      id: string;
+      title: string;
+      category?: string | null;
+      author_name?: string | null;
+      created_at: string | null;
+    }[];
+  } | null;
+  security: {
+    twoFactorEnabled: boolean;
+  } | null;
+}
+
 // Admin Management API Endpoints
 export const adminApi = {
+  getDashboard: (signal?: AbortSignal) =>
+    callApi<AdminOverview>(() => apiClient.get("/admin/dashboard", { signal, timeout: 30000 })),
+
   session: () => callApi(() => apiClient.get("/admin/session")),
 
   login: async (credentials: { email: string; password: string; otp?: string }): Promise<ApiResponse> => {

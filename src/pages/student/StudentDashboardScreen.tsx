@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   XMarkIcon,
@@ -21,6 +21,70 @@ import {
 } from "@heroicons/react/24/outline";
 import StudentSidebar from "../../components/StudentSidebar";
 import { studentApi, getStoredUser, saveUser, postMediaUrl, eventBannerUrl, applicationDocumentUrl } from "../../lib/api";
+
+function PdfAvatarCanvas({ url, onError }: { url: string; onError: () => void }) {
+  const [imgSrc, setImgSrc] = useState<string>("");
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  useEffect(() => {
+    let cancelled = false;
+    setImgSrc("");
+
+    async function loadPdfJs(): Promise<any> {
+      const win = window as any;
+      if (win.pdfjsLib) return win.pdfjsLib;
+      await new Promise<void>((resolve, reject) => {
+        const existing = document.querySelector('script[data-pdfjs="true"]') as HTMLScriptElement | null;
+        if (existing) {
+          existing.addEventListener("load", () => resolve(), { once: true });
+          existing.addEventListener("error", () => reject(new Error("pdf.js failed")), { once: true });
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+        script.dataset.pdfjs = "true";
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("pdf.js load failed"));
+        document.head.appendChild(script);
+      });
+      if (!win.pdfjsLib) throw new Error("pdfjsLib missing");
+      win.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      return win.pdfjsLib;
+    }
+
+    (async () => {
+      try {
+        const pdfjsLib = await loadPdfJs();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const page = await pdf.getPage(1);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const offscreen = document.createElement("canvas");
+        offscreen.width = viewport.width;
+        offscreen.height = viewport.height;
+        const ctx = offscreen.getContext("2d");
+        if (!ctx) throw new Error("Canvas context unavailable");
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        if (!cancelled) {
+          setImgSrc(offscreen.toDataURL("image/jpeg", 0.92));
+        }
+      } catch {
+        if (!cancelled) onErrorRef.current();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  if (!imgSrc) return null;
+  return <img src={imgSrc} alt="Student photo" className="w-full h-full object-cover" />;
+}
 
 export default function StudentDashboardScreen() {
   const [user, setUser] = useState<any>(null);
@@ -195,8 +259,21 @@ export default function StudentDashboardScreen() {
     (a) => a.volunteer_suggestion || a.physical_volunteer_suggestion
   ).length;
   const pendingCount = assignedApplicants.length - verifiedCount;
+  const activeAnchorMeets = anchorMeets.filter((m) => {
+    const endTs = Date.parse(m?.end_at || m?.start_at || "");
+    return Number.isFinite(endTs) && endTs >= Date.now();
+  });
+
   const rawStudentPhoto = user?.studentPhoto || user?.student_photo || user?.s3_student_photo_key || "";
   const studentPhotoUrl = rawStudentPhoto ? applicationDocumentUrl(String(rawStudentPhoto)) : "";
+  const isPhotoPdf = /\.pdf(?:$|[?#])/i.test(studentPhotoUrl);
+  const studentInitials = String(studentName || "S")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
 
   useEffect(() => {
     setFailedPhoto(false);
@@ -214,16 +291,24 @@ export default function StudentDashboardScreen() {
               {/* Left: Student Identity */}
               <div className="lg:col-span-7">
                 <div className="flex items-center gap-4 sm:gap-5">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-black/5 text-black/35 flex items-center justify-center shrink-0 border-2 border-black/15 shadow-xs">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-brand/20 text-black flex items-center justify-center shrink-0 border-2 border-black/15 shadow-xs">
                     {studentPhotoUrl && !failedPhoto ? (
-                      <img
-                        src={studentPhotoUrl}
-                        alt={studentName}
-                        onError={() => setFailedPhoto(true)}
-                        className="w-full h-full object-cover"
-                      />
+                      isPhotoPdf ? (
+                        <PdfAvatarCanvas url={studentPhotoUrl} onError={() => setFailedPhoto(true)} />
+                      ) : (
+                        <img
+                          src={studentPhotoUrl}
+                          alt={studentName}
+                          onError={() => setFailedPhoto(true)}
+                          className="w-full h-full object-cover"
+                        />
+                      )
+                    ) : studentInitials ? (
+                      <span className="font-heading font-bold text-2xl sm:text-3xl tracking-tight text-black">
+                        {studentInitials}
+                      </span>
                     ) : (
-                      <UserIcon className="w-10 h-10 sm:w-12 sm:h-12" />
+                      <UserIcon className="w-10 h-10 sm:w-12 sm:h-12 text-black/45" />
                     )}
                   </div>
                   <div className="space-y-2 min-w-0">
@@ -297,71 +382,54 @@ export default function StudentDashboardScreen() {
             </div>
           )}
 
-          {/* ANCHOR MENTORSHIP GROUPS & MONTHLY MEETS */}
-          {(anchorGroups.length > 0 || anchorMeets.length > 0) && (
-            <section className="bg-white border border-black/15 rounded-xl p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/15">
+          {/* ANCHOR MENTORSHIP GROUPS & MONTHLY MEETS (compact strip, active/upcoming only) */}
+          {activeAnchorMeets.length > 0 && (
+            <section className="bg-white border border-black/15 rounded-xl px-5 py-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <VideoCameraIcon className="w-5 h-5 text-brand shrink-0" />
-                  <h2 className="font-heading font-bold text-base text-black">
+                  <VideoCameraIcon className="w-4 h-4 text-brand shrink-0" />
+                  <h2 className="font-heading font-bold text-sm text-black">
                     Anchor Mentorship & Monthly Meets
                   </h2>
                 </div>
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-brand/15 border border-brand/60 text-black">
-                  {anchorGroups.length} Group{anchorGroups.length === 1 ? "" : "s"}
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand/15 border border-brand/60 text-black">
+                  {activeAnchorMeets.length} Upcoming
                 </span>
               </div>
 
-              {anchorMeets.length === 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {anchorGroups.map((grp) => (
-                    <div key={grp.id} className="p-4 rounded-lg border border-black/15 bg-black/[0.02] space-y-1">
-                      <p className="font-heading font-bold text-sm text-black">{grp.group_name}</p>
-                      <p className="text-xs text-black/65">
-                        Anchor: <strong className="text-black">{grp.anchor_name}</strong> • {grp.college_name}
-                      </p>
-                      <p className="text-[11px] text-black/55 pt-1">No monthly meet link posted yet.</p>
+              <div className="divide-y divide-black/10 border-t border-black/10">
+                {activeAnchorMeets.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-3 pt-2.5 pb-1"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 text-xs">
+                      <span className="px-2 py-0.5 rounded bg-brand text-black text-[10px] font-heading font-bold uppercase shrink-0">
+                        {m.group_name || "Anchor Group"}
+                      </span>
+                      <span className="font-heading font-bold text-sm text-black truncate">
+                        {m.title}
+                      </span>
+                      <span className="text-black/65">
+                        Anchor: <strong className="text-black">{m.anchor_name}</strong>
+                      </span>
+                      <span className="text-[11px] font-mono text-black/65">
+                        {new Date(m.start_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} –{" "}
+                        {new Date(m.end_at).toLocaleTimeString("en-IN", { timeStyle: "short" })}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {anchorMeets.map((m) => (
-                    <div
-                      key={m.id}
-                      className="p-4 rounded-lg border border-black/15 bg-black/[0.02] flex flex-col justify-between gap-3"
+                    <a
+                      href={m.meet_link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md bg-black text-brand text-xs font-heading font-bold hover:bg-black/90 transition"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="px-2 py-0.5 rounded bg-brand text-black text-[10px] font-heading font-bold uppercase">
-                            {m.group_name || "Anchor Group"}
-                          </span>
-                          {m.meet_month && (
-                            <span className="text-[11px] font-mono text-black/65">{m.meet_month}</span>
-                          )}
-                        </div>
-                        <h3 className="font-heading font-bold text-sm text-black pt-1">{m.title}</h3>
-                        <p className="text-xs text-black/65">
-                          Anchor: <strong className="text-black">{m.anchor_name}</strong>
-                        </p>
-                        <p className="text-[11px] text-black/65">
-                          {new Date(m.start_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} –{" "}
-                          {new Date(m.end_at).toLocaleTimeString("en-IN", { timeStyle: "short" })}
-                        </p>
-                      </div>
-                      <a
-                        href={m.meet_link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-black text-brand text-xs font-heading font-bold hover:bg-black/90 transition"
-                      >
-                        <VideoCameraIcon className="w-4 h-4" />
-                        <span>Join Google Meet</span>
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              )}
+                      <VideoCameraIcon className="w-3.5 h-3.5" />
+                      <span>Join Meet</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
 
@@ -606,7 +674,7 @@ export default function StudentDashboardScreen() {
 
       {/* Volunteer Remark Entry Modal */}
       {selectedApplicant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4  bg-black/45 backdrop-blur-sm !m-0 animate-in fade-in">
           <div className="w-full max-w-lg bg-white rounded-xl border border-black/15 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between border-b border-black/15 pb-3">
               <div>

@@ -555,7 +555,7 @@ export default function AdminEventsScreen() {
 
       {/* CREATE / EDIT EVENT POPUP MODAL */}
       {isEventModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* STEP 1: CHOOSE REMOTE OR OFFLINE */}
             {modalStep === "choose_mode" && !editingEventId ? (
@@ -653,8 +653,8 @@ export default function AdminEventsScreen() {
                   </button>
                 </div>
 
-                {/* Scrollable Form Body with Wide 2-Column Responsive Layout */}
-                <div className="px-6 sm:px-7 py-5 overflow-y-auto flex-1 space-y-4">
+                {/* Compact Form Body with Balanced 2-Column Layout (no scroll) */}
+                <div className="px-6 py-4 flex-1 space-y-3">
                   {formError && (
                     <div className="p-3.5 rounded-md bg-brand/15 border border-brand/60 text-black text-xs font-semibold">
                       {formError}
@@ -852,24 +852,10 @@ export default function AdminEventsScreen() {
                           </div>
                         </>
                       )}
-
-                      {/* Description */}
-                      <div>
-                        <label className="block text-xs font-heading font-bold text-black mb-1">
-                          Description
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={eventDescription}
-                          onChange={(e) => setEventDescription(e.target.value)}
-                          placeholder="Provide background, guidelines, and expectations for the volunteers..."
-                          className="w-full px-3.5 py-2 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-black"
-                        />
-                      </div>
                     </div>
 
-                    {/* RIGHT COLUMN: Eligible Years, Banner Upload (Post-section style), Email Broadcast Toggle */}
-                    <div className="space-y-4">
+                    {/* RIGHT COLUMN: Eligible Years, Banner Upload, Description, Email Toggle */}
+                    <div className="space-y-3">
                       {/* Eligible Year Student (1, 2, 3, 4) */}
                       <div>
                         <div className="flex items-center justify-between mb-1">
@@ -916,16 +902,18 @@ export default function AdminEventsScreen() {
                         </div>
 
                         {!eventImageUrl ? (
-                          <label className="flex flex-col items-center justify-center p-5 border-2 border-dashed border-black/15 hover:border-black rounded-lg bg-black/5 hover:bg-black/10 transition cursor-pointer group">
-                            <div className="w-10 h-10 rounded-md bg-white border border-black/15 flex items-center justify-center text-black/65 group-hover:text-black transition mb-2">
-                              <PhotoIcon className="w-5 h-5 stroke-[2]" />
+                          <label className="flex items-center justify-center gap-3 px-4 py-3 border-2 border-dashed border-black/15 hover:border-black rounded-lg bg-black/5 hover:bg-black/10 transition cursor-pointer group">
+                            <div className="w-8 h-8 shrink-0 rounded-md bg-white border border-black/15 flex items-center justify-center text-black/65 group-hover:text-black transition">
+                              <PhotoIcon className="w-4 h-4 stroke-[2]" />
                             </div>
-                            <p className="text-xs font-heading font-bold text-black">
-                              Click to upload banner image
-                            </p>
-                            <p className="text-[11px] text-black/65 mt-0.5">
-                              Supports PNG, JPG, WEBP up to 10MB
-                            </p>
+                            <div className="text-left">
+                              <p className="text-xs font-heading font-bold text-black">
+                                Click to upload banner image
+                              </p>
+                              <p className="text-[10px] text-black/65">
+                                PNG, JPG, WEBP up to 10MB
+                              </p>
+                            </div>
                             <input
                               type="file"
                               accept="image/*"
@@ -934,7 +922,7 @@ export default function AdminEventsScreen() {
                             />
                           </label>
                         ) : (
-                          <div className="relative rounded-lg border border-black/15 bg-black/5 overflow-hidden h-36 group">
+                          <div className="relative rounded-lg border border-black/15 bg-black/5 overflow-hidden h-20 group">
                             <img
                               src={eventImageUrl}
                               alt="Banner preview"
@@ -965,53 +953,48 @@ export default function AdminEventsScreen() {
                         )}
                       </div>
 
-                      {/* Email Broadcast Toggle Switch (Only send if admin turns ON) */}
-                      <div className="p-3.5 rounded-lg bg-black/5 border border-black/15 space-y-2">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <div
-                              className={`w-8 h-8 rounded-md flex items-center justify-center transition ${
-                                sendEmailNotification
-                                  ? "bg-black text-brand"
-                                  : "bg-black/10 text-black/65"
-                              }`}
-                            >
-                              <EnvelopeIcon className="w-4 h-4 stroke-[2]" />
-                            </div>
-                            <div>
-                              <p className="text-xs font-heading font-bold text-black">
-                                Email Broadcast to Volunteers
-                              </p>
-                              <p className="text-[10px] text-black/65">
-                                {sendEmailNotification ? "Enabled — email alerts will be sent" : "Disabled — no emails will be sent"}
-                              </p>
-                            </div>
-                          </div>
+                      {/* Description (balanced in right column) */}
+                      <div>
+                        <label className="block text-xs font-heading font-bold text-black mb-1">
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={eventDescription}
+                          onChange={(e) => setEventDescription(e.target.value)}
+                          placeholder="Provide background, guidelines, and expectations for the volunteers..."
+                          className="w-full px-3 py-2 rounded-md border border-black/15 bg-white text-xs text-black focus:outline-none focus:border-black resize-none"
+                        />
+                      </div>
 
-                          {/* Toggle Switch */}
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={sendEmailNotification}
-                            onClick={() => setSendEmailNotification(!sendEmailNotification)}
-                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              sendEmailNotification ? "bg-black" : "bg-black/10"
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
-                                sendEmailNotification ? "translate-x-5" : "translate-x-0"
-                              }`}
-                            />
-                          </button>
+                      {/* Email Notification Toggle (matches Post popup style) */}
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-black/15 bg-black/[0.02] px-3.5 py-2.5">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-black">
+                            Email Notification
+                          </p>
+                          <p className="text-[11px] text-black/65">
+                            {sendEmailNotification
+                              ? "Send this event alert to registered volunteers"
+                              : "No email alerts will be sent"}
+                          </p>
                         </div>
-
-                        <p className="text-[11px] text-black/65 leading-relaxed border-t border-black/15 pt-2">
-                          {sendEmailNotification
-                            ? "When posted, registered student & alumni volunteers will immediately receive an email alert with an invitation to accept."
-                            : "No email alerts will be sent. Volunteers can only discover this event when browsing their volunteer dashboard."}
-                        </p>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={sendEmailNotification}
+                          onClick={() => setSendEmailNotification((v) => !v)}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            sendEmailNotification ? "bg-brand" : "bg-black/20"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
+                              sendEmailNotification ? "translate-x-6" : "translate-x-1"
+                            }`}
+                          />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1049,7 +1032,7 @@ export default function AdminEventsScreen() {
 
       {/* DETAIL VIEW POPUP MODAL */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {selectedEvent.imageUrl && (
               <div className="relative w-full h-44 bg-black/5 shrink-0">
@@ -1273,7 +1256,7 @@ export default function AdminEventsScreen() {
 
       {/* Assigned Applicants Inspection Modal */}
       {assignedViewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-black/15 flex items-center justify-between bg-black/5">
               <div className="flex items-center gap-2.5">

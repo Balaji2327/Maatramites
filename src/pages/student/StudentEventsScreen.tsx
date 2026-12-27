@@ -455,7 +455,7 @@ export default function StudentEventsScreen() {
 
       {/* DETAIL VIEW POPUP MODAL */}
       {selectedEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {selectedEvent.imageUrl && (
               <div className="relative w-full h-44 bg-black/5 shrink-0">
@@ -629,7 +629,7 @@ export default function StudentEventsScreen() {
       )}
 
       {eventToConfirmAccept && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-brand/15 border border-brand/60 flex items-center justify-center shrink-0">
@@ -672,7 +672,7 @@ export default function StudentEventsScreen() {
       {/* VOLUNTEER REGISTRATION POPUP MODAL (ON CARD CLICK)       */}
       {/* ======================================================== */}
       {isRegisterModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-3 sm:p-5">
           <div className="bg-white rounded-lg border border-black/15 shadow-sm max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-black/15 flex items-center justify-between shrink-0 bg-white">
@@ -852,7 +852,7 @@ export default function StudentEventsScreen() {
 
       {/* ASSIGNED APPLICANTS POPUP MODAL (ADMIN APPROVED) */}
       {assignedModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center  bg-black/45 backdrop-blur-sm !m-0 p-4">
           <div className="bg-white rounded-xl border border-black/15 shadow-sm max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-black/15 flex items-center justify-between bg-brand/15">
               <div className="flex items-center gap-2.5">
