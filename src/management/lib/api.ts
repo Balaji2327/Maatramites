@@ -667,6 +667,13 @@ export const adminApi = {
     return callApi(() => apiClient.get("/admin/students"));
   },
 
+  bulkImportStudents: async (payload: {
+    rows: Record<string, any>[];
+    sendWelcomeEmails?: boolean;
+  }): Promise<ApiResponse> => {
+    return callApi(() => apiClient.post("/admin/students/bulk-import", payload, { timeout: 120000 }));
+  },
+
   getStudentAcademics: async (email: string): Promise<ApiResponse> => {
     return callApi(() => apiClient.get(`/admin/students/${encodeURIComponent(email)}/academics`));
   },

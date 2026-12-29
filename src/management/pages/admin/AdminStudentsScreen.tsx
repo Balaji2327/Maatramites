@@ -20,7 +20,9 @@ import {
   TrashIcon,
   BuildingLibraryIcon,
   ArrowLeftIcon,
+  ArrowUpTrayIcon,
 } from "@heroicons/react/24/outline";
+import BulkImportStudentsModal from "../../components/admin/BulkImportStudentsModal";
 import { getAdminToken, adminApi, getAdminCachedData, setAdminCachedData, subscribeToAdminCache } from "../../lib/api";
 import AdminSidebar from "../../components/AdminSidebar";
 import SignOutModal from "../../components/SignOutModal";
@@ -73,6 +75,7 @@ interface StudentItem {
 export default function AdminStudentsScreen() {
   const router = useRouter();
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<StudentItem | null>(null);
@@ -361,6 +364,16 @@ export default function AdminStudentsScreen() {
                   : "Select a college card to inspect its students and assigned Alumni Anchor."}
               </p>
             </div>
+            {!selectedCollege && (
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(true)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-brand bg-brand px-4 py-2.5 text-xs font-heading font-bold text-black transition hover:brightness-95 shrink-0"
+              >
+                <ArrowUpTrayIcon className="w-4 h-4 stroke-[2.2]" />
+                <span>Import Excel</span>
+              </button>
+            )}
           </div>
 
           {!selectedCollege ? (
@@ -907,6 +920,12 @@ export default function AdminStudentsScreen() {
           </div>
         </div>
       )}
+
+      <BulkImportStudentsModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImported={() => void fetchStudents()}
+      />
 
       <SignOutModal
         isOpen={isSignOutModalOpen}
